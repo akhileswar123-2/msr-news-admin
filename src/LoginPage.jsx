@@ -1,0 +1,125 @@
+import { useState } from "react";
+import "./LoginPage.css";
+
+function LoginPage({ onLogin }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [userId, setUserId] = useState("");
+  const [password, setPassword] = useState("");
+  const [resetUserId, setResetUserId] = useState("");
+  const [message, setMessage] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+
+  const handleLogin = (event) => {
+    event.preventDefault();
+    if (!userId.trim() || !password.trim()) {
+      setMessage("Please enter your email address and password.");
+      return;
+    }
+
+    setMessage("");
+    onLogin();
+  };
+
+  const handleForgotPassword = (event) => {
+    event.preventDefault();
+    if (!resetUserId.trim()) {
+      setResetMessage("Please enter your email address.");
+      return;
+    }
+    setResetMessage("Password reset is not configured. Please contact your administrator.");
+  };
+
+  return (
+    <div className="login-page">
+      <section className="login-left">
+        <img
+          className="login-art"
+          src="/login-newsroom-art.png"
+          alt="MSR News 24x7 Admin Panel. Manage, monitor and grow: manage news, publish updates and grow your audience."
+        />
+      </section>
+
+      <section className="login-right">
+        <div className="trusted-news">Trusted News. <span>Always.</span></div>
+        <div className="login-card">
+          <div className="mobile-brand"><div className="brand-logo">MSR</div><h2>MSR NEWS</h2></div>
+
+          {!showForgotPassword ? (
+            <>
+              <div className="login-heading">
+                <div className="login-shield" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3 19 6v5c0 4.7-2.9 8-7 10-4.1-2-7-5.3-7-10V6l7-3Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </div>
+                <h1>Admin <span>Login</span></h1>
+                <p>Sign in to access the MSR NEWS Admin Panel</p>
+              </div>
+              <form onSubmit={handleLogin}>
+                <div className="form-group">
+                  <label htmlFor="userId">Email Address</label>
+                  <div className="input-wrap">
+                    <span className="field-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="m4 7 8 6 8-6" />
+                      </svg>
+                    </span>
+                    <input id="userId" type="text" inputMode="email" autoComplete="username" placeholder="Enter your email address" value={userId} onChange={(event) => setUserId(event.target.value)} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="password">Password</label>
+                  <div className="password-wrapper">
+                    <span className="field-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="10" width="16" height="11" rx="2" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    </span>
+                    <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} />
+                    <button type="button" className="show-password" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>
+                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="2.5" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                {message && <div className="login-message">{message}</div>}
+                <button type="submit" className="login-button">Login <span>→</span></button>
+              </form>
+              <div className="security-note"><span>Only Authorized Personnel</span></div>
+              <button type="button" className="forgot-button" onClick={() => { setShowForgotPassword(true); setResetMessage(""); }}>Forgot Password?</button>
+            </>
+          ) : (
+            <div className="forgot-panel">
+              <div className="login-shield" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3 19 6v5c0 4.7-2.9 8-7 10-4.1-2-7-5.3-7-10V6l7-3Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </div>
+              <h1>Forgot Password?</h1>
+              <p>Enter your email address to request a password reset.</p>
+              <form onSubmit={handleForgotPassword}>
+                <div className="form-group">
+                  <label htmlFor="resetUserId">Email Address</label>
+                  <input id="resetUserId" type="text" inputMode="email" autoComplete="email" placeholder="Enter your email address" value={resetUserId} onChange={(event) => setResetUserId(event.target.value)} />
+                </div>
+                {resetMessage && <div className="login-message">{resetMessage}</div>}
+                <button type="submit" className="login-button">Submit Request</button>
+              </form>
+              <button type="button" className="back-login-button" onClick={() => { setShowForgotPassword(false); setResetMessage(""); }}>← Back to Login</button>
+            </div>
+          )}
+        </div>
+        <div className="right-footer">© 2026 MSR NEWS 24x7. All rights reserved.</div>
+      </section>
+    </div>
+  );
+}
+
+export default LoginPage;

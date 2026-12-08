@@ -1,0 +1,24 @@
+.reporter-status {
+  display: inline-block;
+  min-width: 72px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reporter-status.approved {
+  background: #eefbf2;
+  color: #128b45;
+}
+
+.reporter-status.pending {
+  background: #fff6ec;
+  color: #c97712;
+}
+
+.reporter-status.rejected {
+  background: #fff0f0;
+  color: #e11b22;
+}
