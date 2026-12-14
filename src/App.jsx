@@ -110,11 +110,6 @@ function App() {
             <p>MSR NEWS / ADMINISTRATION</p>
             <h2>Admin Control Panel</h2>
           </div>
-          <div className="header-actions">
-            <a className="public-website" href="https://msr-news-nu.vercel.app/" target="_blank" rel="noreferrer">
-              <span aria-hidden="true">◎</span> Public Website
-            </a>
-          </div>
         </header>
 
         {activeMenu === "Dashboard" ? (

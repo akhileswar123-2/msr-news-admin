@@ -528,42 +528,6 @@
   line-height: 1.2;
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.public-website {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #d6deea;
-  border-radius: 12px;
-  background: white;
-  color: #17345d;
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.public-website:hover {
-  border-color: #9aacc4;
-  background: #f8faff;
-}
-
-.public-website span {
-  font-size: 19px;
-}
-
-.admin-header a:focus-visible {
-  outline: 3px solid #6ea8fe;
-  outline-offset: 3px;
-}
-
 @media (max-width: 700px) {
   .admin-sidebar {
     width: 100%;
@@ -610,23 +574,6 @@
 
   .header-title p {
     font-size: 8px;
-  }
-
-  .header-actions {
-    gap: 8px;
-  }
-
-  .public-website {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 10px;
-  }
-
-}
-
-@media (max-width: 520px) {
-  .public-website {
-    gap: 4px;
   }
 }
 
