@@ -10,7 +10,7 @@
   border-radius: 9px;
   background: #fff8e9;
   color: #825b14;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .dashboard-welcome {
@@ -61,7 +61,7 @@
   border-radius: 20px;
   background: #ed272e;
   color: #fff;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
 }
@@ -69,7 +69,7 @@
 .dashboard-welcome h1 {
   margin: 22px 0 10px;
   color: #fff;
-  font-size: clamp(24px, 2.2vw, 29px);
+  font-size: clamp(28px, 2.5vw, 34px);
   line-height: 1.2;
 }
 
@@ -77,7 +77,7 @@
   max-width: 600px;
   margin: 0;
   color: #e4edfa;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.8;
 }
 
@@ -93,7 +93,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   color: white;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -147,18 +147,18 @@
 .dashboard-section-title h2 {
   margin: 0;
   color: #14233b;
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .dashboard-section-title p {
   margin: 8px 0 0;
   color: #78879e;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .dashboard-section-title > span {
   color: #8492a8;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .stats-grid {
@@ -234,7 +234,7 @@
 
 .stat-label {
   color: #66758b;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .stat-value-row {
@@ -247,7 +247,7 @@
 .stat-value-row h3 {
   margin: 0;
   color: #101f39;
-  font-size: 27px;
+  font-size: 32px;
   line-height: 1;
 }
 
@@ -256,7 +256,7 @@
   border-radius: 8px;
   background: #effbf3;
   color: #148344;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -274,7 +274,7 @@
 .stat-card-info p {
   margin: 9px 0 0;
   color: #98a4b5;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .modules-title {
@@ -335,7 +335,7 @@
 .module-copy strong {
   overflow: hidden;
   color: #10213b;
-  font-size: 12px;
+  font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -343,7 +343,7 @@
 .module-copy small {
   overflow: hidden;
   color: #7e8ba0;
-  font-size: 10px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -374,13 +374,13 @@
 .dashboard-panel h3 {
   margin: 0;
   color: #13233d;
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .panel-heading p {
   margin: 7px 0 0;
   color: #7f8da2;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .panel-heading button {
@@ -390,7 +390,7 @@
   border-radius: 8px;
   background: #102f59;
   color: #fff;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .panel-heading button:hover {
@@ -413,7 +413,7 @@
   padding: 19px 16px;
   background: #f7f8fa;
   color: #77869b;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -421,7 +421,7 @@
   padding: 24px 16px;
   border-bottom: 1px solid #edf0f4;
   color: #56657b;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .news-table td strong,
@@ -431,13 +431,13 @@
 
 .news-table td strong {
   color: #10213b;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .news-table td small {
   margin-top: 8px;
   color: #e32128;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -445,7 +445,7 @@
 .status {
   padding: 5px 8px;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .status.published,
@@ -493,7 +493,7 @@
 
 .insight-period {
   color: #78879e;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .top-news-list {
@@ -526,7 +526,7 @@
   border-radius: 9px;
   background: #edf4ff;
   color: #1556e8;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -539,20 +539,20 @@
 .top-news-list strong {
   overflow: hidden;
   color: #18263c;
-  font-size: 11px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .top-news-list small {
   color: #8995a5;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .top-news-views {
   margin-left: auto;
   color: #68778d;
-  font-size: 10px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -572,7 +572,7 @@
   padding: 12px 8px;
   border-bottom: 1px solid #edf0f4;
   color: #56657b;
-  font-size: 10px;
+  font-size: 14px;
 }
 
 .coverage-table th {
@@ -584,7 +584,7 @@
   display: inline-block;
   padding: 5px 7px;
   border-radius: 20px;
-  font-size: 9px;
+  font-size: 13px;
 }
 
 .activity-panel {
@@ -616,20 +616,20 @@
 
 .activity-item strong {
   color: #18263c;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .activity-item p {
   margin-top: 7px;
   color: #7e8ba0;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .activity-item small {
   display: block;
   margin-top: 9px;
   color: #9aa6b7;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .platform-activity {
@@ -641,13 +641,13 @@
 }
 
 .platform-activity strong {
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .platform-activity p {
   margin: 10px 0 0;
   color: #61758f;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -684,12 +684,12 @@
 
   .dashboard-welcome h1 {
     max-width: 80%;
-    font-size: 23px;
+    font-size: 28px;
   }
 
   .dashboard-welcome p {
     max-width: 75%;
-    font-size: 11px;
+    font-size: 15px;
   }
 
   .welcome-actions {
@@ -700,7 +700,7 @@
 
   .welcome-actions button {
     padding: 0 13px;
-    font-size: 10px;
+    font-size: 14px;
   }
 
   .welcome-icon {
@@ -744,7 +744,7 @@
   }
 
   .dashboard-section-title h2 {
-    font-size: 15px;
+    font-size: 18px;
   }
 
   .module-grid {

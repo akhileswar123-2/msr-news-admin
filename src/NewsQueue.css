@@ -11,7 +11,7 @@
   border-radius: 9px;
   background: #fff8e9;
   color: #825b14;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -26,19 +26,19 @@
 .news-queue-breadcrumb {
   margin-bottom: 9px;
   color: #78879e;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .news-queue-heading h1 {
   margin: 0 0 7px;
   color: #172b49;
-  font-size: 24px;
+  font-size: 28px;
 }
 
 .news-queue-heading p {
   margin: 0;
   color: #76869d;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .news-queue-stats {
@@ -60,13 +60,13 @@
 .news-queue-stat p {
   margin: 0 0 12px;
   color: #68778d;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .news-queue-stat h2 {
   margin: 0;
   color: #102b50;
-  font-size: 26px;
+  font-size: 30px;
 }
 
 .news-queue-stat.orange h2 {
@@ -106,13 +106,13 @@
 .submissions-heading h2 {
   margin: 0 0 8px;
   color: #14233b;
-  font-size: 16px;
+  font-size: 19px;
 }
 
 .submissions-heading p {
   margin: 0;
   color: #77869d;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .submissions-controls {
@@ -144,7 +144,7 @@
   border: 0;
   outline: 0;
   color: #26364d;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .submission-search input::placeholder {
@@ -168,7 +168,7 @@
   border-radius: 14px;
   background: #fff;
   color: #17345d;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .submissions-controls select {
@@ -209,13 +209,13 @@
 }
 
 .submissions-empty strong {
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .submissions-empty p {
   margin: 8px 0 0;
   color: #77869d;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .submissions-table-wrapper {
@@ -234,13 +234,13 @@
   padding: 16px 24px;
   border-bottom: 1px solid #edf0f5;
   color: #536176;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .submissions-table th {
   background: #f7f8fa;
   color: #697990;
-  font-size: 10px;
+  font-size: 13px;
   letter-spacing: 0.6px;
   white-space: nowrap;
 }
@@ -265,7 +265,7 @@
 .queue-location {
   margin-top: 6px;
   color: #77869d;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -277,7 +277,7 @@
   display: inline-block;
   padding: 6px 9px;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -320,7 +320,7 @@
   border-radius: 8px;
   background: #fff;
   color: #26364d;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .queue-actions {
@@ -331,11 +331,11 @@
 }
 
 .queue-action {
-  min-height: 32px;
-  padding: 6px 9px;
+  min-height: 40px;
+  padding: 8px 11px;
   border: 1px solid transparent;
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -363,13 +363,13 @@
 
 .queue-final-state {
   color: #77869d;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .queue-history {
   margin-top: 8px;
   color: #52647a;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .queue-history summary {
@@ -389,7 +389,7 @@
   border-bottom: 1px solid #edf0f5;
   background: #edf8f1;
   color: #176a43;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .queue-modal-overlay {
@@ -413,13 +413,13 @@
 .queue-reason-modal h2 {
   margin: 0;
   color: #13233d;
-  font-size: 18px;
+  font-size: 22px;
 }
 
 .queue-reason-modal p {
   margin: 10px 0 18px;
   color: #68778d;
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -427,7 +427,7 @@
   display: block;
   margin-bottom: 7px;
   color: #28374d;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -439,7 +439,7 @@
   border-radius: 8px;
   color: #26364d;
   font: inherit;
-  font-size: 12px;
+  font-size: 15px;
   resize: vertical;
 }
 
