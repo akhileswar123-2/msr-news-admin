@@ -50,9 +50,6 @@ function Dashboard({ onNavigate, menuItems, submissions }) {
 
   return (
     <div className="dashboard-content">
-      <div className="dashboard-demo-notice" role="status">
-        Demo data only. Dashboard values reset when the page is refreshed.
-      </div>
       <div className="dashboard-welcome">
         <div className="welcome-copy">
           <span className="welcome-badge">ADMIN DASHBOARD</span>

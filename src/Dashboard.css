@@ -3,16 +3,6 @@
   background: #f2f5fb;
 }
 
-.dashboard-demo-notice {
-  margin: 16px 0 0;
-  padding: 10px 14px;
-  border: 1px solid #f1d49a;
-  border-radius: 9px;
-  background: #fff8e9;
-  color: #825b14;
-  font-size: 14px;
-}
-
 .dashboard-welcome {
   position: relative;
   min-height: 279px;
