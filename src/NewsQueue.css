@@ -4,17 +4,6 @@
   background: #f2f5fb;
 }
 
-.news-queue-demo-notice {
-  margin-bottom: 20px;
-  padding: 11px 14px;
-  border: 1px solid #f1d49a;
-  border-radius: 9px;
-  background: #fff8e9;
-  color: #825b14;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
 .news-queue-heading {
   display: flex;
   justify-content: space-between;

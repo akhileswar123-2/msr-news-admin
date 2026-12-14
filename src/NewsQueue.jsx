@@ -147,9 +147,6 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
 
   return (
     <div className="news-queue-page">
-      <div className="news-queue-demo-notice" role="status">
-        Demo workflow only. Changes are shared with the dashboard until refresh; no API or live publishing is connected.
-      </div>
       <div className="news-queue-heading">
         <div>
           <div className="news-queue-breadcrumb">Administration / News Queue</div>
