@@ -16,6 +16,7 @@ import Notifications from "./Notifications.jsx";
 import ReporterManagement from "./ReporterManagement.jsx";
 import Settings from "./Settings.jsx";
 import UserManagement from "./UserManagement.jsx";
+import { initialSubmissions } from "./adminData.js";
 import "./App.css";
 
 // SIDEBAR MENU
@@ -59,9 +60,17 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [submissions, setSubmissions] = useState(initialSubmissions);
   const currentPath = location.pathname.replace(/\/+$/, "") || "/";
   const activeMenu = menuItems.find((item) => getMenuRoute(item.name) === currentPath)?.name ?? "Dashboard";
   const navigateToMenu = (name) => navigate(getMenuRoute(name));
+  const updateSubmission = (id, updates) => {
+    setSubmissions((current) =>
+      current.map((submission) =>
+        submission.id === id ? { ...submission, ...updates } : submission
+      )
+    );
+  };
 
   const handleLogin = () => {
     setIsLoggedIn(true);
@@ -113,7 +122,7 @@ function App() {
         </header>
 
         {activeMenu === "Dashboard" ? (
-          <Dashboard onNavigate={navigateToMenu} menuItems={menuItems} />
+          <Dashboard onNavigate={navigateToMenu} menuItems={menuItems} submissions={submissions} />
         ) : activeMenu === "User Management" ? (
           <UserManagement />
         ) : activeMenu === "Reporter Management" ? (
@@ -121,7 +130,7 @@ function App() {
         ) : activeMenu === "KYC Verification" ? (
           <KYCVerification />
         ) : activeMenu === "News Queue" ? (
-          <NewsQueue />
+          <NewsQueue submissions={submissions} onUpdateSubmission={updateSubmission} />
         ) : activeMenu === "Editor Workspace" ? (
           <EditorWorkspace />
         ) : activeMenu === "Breaking News" ? (

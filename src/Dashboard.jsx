@@ -1,18 +1,5 @@
 import "./Dashboard.css";
-
-const newsData = [
-  { id: 1, title: "Hyderabad Roads to Get a Major Upgrade", category: "Local", reporter: "Ravi Kumar", time: "10 minutes ago", status: "Pending" },
-  { id: 2, title: "Telangana District Development Projects", category: "District", reporter: "Priya Reddy", time: "35 minutes ago", status: "Reviewing" },
-  { id: 3, title: "Today's Sports Highlights", category: "Sports", reporter: "Arjun Rao", time: "1 hour ago", status: "Published" },
-  { id: 4, title: "Education News Bulletin", category: "Education", reporter: "S. Lakshmi", time: "2 hours ago", status: "Draft" },
-];
-
-const stats = [
-  { label: "Total Users", value: "2,450", trend: "+12.5%", note: "Compared to last month", icon: "♧", color: "blue" },
-  { label: "Total Reporters", value: "128", trend: "+8.2%", note: "Registered reporters", icon: "♙", color: "green" },
-  { label: "Pending News", value: "24", trend: "Needs review", note: "Articles awaiting approval", icon: "▤", color: "orange" },
-  { label: "Pending KYC", value: "08", trend: "Action required", note: "Reporter verification", icon: "⛨", color: "red" },
-];
+import { dashboardCoverage, dashboardTopNews, initialKYCRecords, initialUsers } from "./adminData.js";
 
 const modules = [
   { name: "User Management", description: "Manage registered users", color: "blue" },
@@ -28,9 +15,44 @@ const modules = [
   { name: "Audit Log", description: "Track admin activities", color: "blue" },
 ];
 
-function Dashboard({ onNavigate, menuItems }) {
+function Dashboard({ onNavigate, menuItems, submissions }) {
+  const pendingStatuses = ["Submitted", "Under Review", "Requires Correction", "Approved"];
+  const stats = [
+    {
+      label: "Today's Submissions",
+      value: submissions.filter((submission) => submission.submittedAt.startsWith("Today")).length,
+      note: "Articles received today",
+      icon: "▤",
+      color: "blue",
+    },
+    {
+      label: "Pending Queue",
+      value: submissions.filter((submission) => pendingStatuses.includes(submission.status)).length,
+      note: "Awaiting editorial action",
+      icon: "◷",
+      color: "orange",
+    },
+    {
+      label: "Active Users",
+      value: initialUsers.filter((user) => user.status === "Active").length,
+      note: "Registered reader accounts",
+      icon: "♙",
+      color: "green",
+    },
+    {
+      label: "Pending KYC",
+      value: initialKYCRecords.filter((record) => record.status === "Pending").length,
+      note: "Reporter verification requests",
+      icon: "⛨",
+      color: "red",
+    },
+  ];
+
   return (
     <div className="dashboard-content">
+      <div className="dashboard-demo-notice" role="status">
+        Demo data only. Dashboard values reset when the page is refreshed.
+      </div>
       <div className="dashboard-welcome">
         <div className="welcome-copy">
           <span className="welcome-badge">ADMIN DASHBOARD</span>
@@ -94,23 +116,61 @@ function Dashboard({ onNavigate, menuItems }) {
 
       <section className="dashboard-panel recent-news-panel">
         <div className="panel-heading">
-          <div><h3>Recent News Submissions</h3><p>Latest articles submitted by reporters</p></div>
-          <button onClick={() => onNavigate("News Queue")}>View All</button>
+          <div><h3>Recent News Submissions</h3><p>Latest reporter submissions and editorial status</p></div>
+          <button type="button" onClick={() => onNavigate("News Queue")}>View All</button>
         </div>
         <div className="news-table-wrapper">
           <table className="news-table">
-            <thead><tr><th>NEWS ARTICLE</th><th>REPORTER</th><th>TIME</th><th>STATUS</th></tr></thead>
-            <tbody>{newsData.map((news) => (
-              <tr key={news.id}>
-                <td><strong>{news.title}</strong><small>{news.category}</small></td>
-                <td>{news.reporter}</td>
-                <td>{news.time}</td>
-                <td><span className={`status ${news.status.toLowerCase()}`}>{news.status}</span></td>
+            <thead><tr><th>NEWS ARTICLE</th><th>REPORTER</th><th>LOCATION</th><th>STATUS</th></tr></thead>
+            <tbody>{submissions.slice(0, 5).map((submission) => (
+              <tr key={submission.id}>
+                <td><strong>{submission.title}</strong><small>{submission.category}</small></td>
+                <td>{submission.reporter}</td>
+                <td>{submission.location}</td>
+                <td><span className={`status ${submission.status.toLowerCase().replace(/\s+/g, "-")}`}>{submission.status}</span></td>
               </tr>
             ))}</tbody>
           </table>
         </div>
       </section>
+
+      <div className="dashboard-insights-grid">
+        <section className="dashboard-panel insight-panel">
+          <div className="panel-heading">
+            <div><h3>Top News</h3><p>Most-read stories in the demo dataset</p></div>
+            <span className="insight-period">Today</span>
+          </div>
+          <ol className="top-news-list">
+            {dashboardTopNews.map((news, index) => (
+              <li key={news.id}>
+                <span className="top-news-rank">{index + 1}</span>
+                <div><strong>{news.title}</strong><small>{news.location}</small></div>
+                <span className="top-news-views">{news.views.toLocaleString()} views</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="dashboard-panel insight-panel">
+          <div className="panel-heading">
+            <div><h3>Mandal Coverage</h3><p>Reporter coverage and gaps to address</p></div>
+            <button type="button" onClick={() => onNavigate("Location Management")}>Manage</button>
+          </div>
+          <div className="coverage-table-wrapper">
+            <table className="coverage-table">
+              <thead><tr><th>MANDAL</th><th>DISTRICT</th><th>REPORTERS</th><th>COVERAGE</th></tr></thead>
+              <tbody>{dashboardCoverage.map((area) => (
+                <tr key={area.mandal}>
+                  <td>{area.mandal}</td>
+                  <td>{area.district}</td>
+                  <td>{area.reporters}</td>
+                  <td><span className={`coverage-status ${area.status === "Covered" ? "covered" : "gap"}`}>{area.status}</span></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
       <section className="dashboard-panel activity-panel">
         <div className="panel-heading">
