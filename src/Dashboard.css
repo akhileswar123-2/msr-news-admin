@@ -251,10 +251,14 @@
   white-space: nowrap;
 }
 
-.stat-trend.orange,
-.stat-trend.red {
+.stat-trend.orange {
   background: #fff5e8;
-  color: #1b8153;
+  color: #b45309;
+}
+
+.stat-trend.red {
+  background: #fff0f0;
+  color: #c62828;
 }
 
 .stat-card-info p {
