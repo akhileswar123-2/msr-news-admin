@@ -392,14 +392,24 @@
   border: none;
   background: none;
   color: #16427f;
-  font-size: 10px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .forgot-button {
-  display: block;
-  margin: 10px auto 0;
+  padding: 2px 0;
+  font-size: 11px;
+}
+
+.forgot-button:hover,
+.back-login-button:hover {
+  text-decoration: underline;
+}
+
+.login-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -5px 0 12px;
 }
 
 .login-button {
@@ -485,8 +495,9 @@
 
 .back-login-button {
   display: block;
-  margin-top: 22px;
-  font-size: 13px;
+  margin: 18px auto 0;
+  padding: 4px 0;
+  font-size: 11px;
 }
 
 
