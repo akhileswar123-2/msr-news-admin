@@ -15,7 +15,7 @@ const modules = [
   { name: "Audit Log", description: "Track admin activities", color: "blue" },
 ];
 
-function Dashboard({ onNavigate, menuItems, submissions }) {
+function Dashboard({ adminName, onNavigate, menuItems, submissions }) {
   const pendingStatuses = ["Submitted", "Under Review", "Requires Correction", "Approved"];
   const stats = [
     {
@@ -53,7 +53,7 @@ function Dashboard({ onNavigate, menuItems, submissions }) {
       <div className="dashboard-welcome">
         <div className="welcome-copy">
           <span className="welcome-badge">ADMIN DASHBOARD</span>
-          <h1>Welcome back, Administrator!</h1>
+          <h1>Welcome back, {adminName}!</h1>
           <p>Here's what's happening across your MSR NEWS platform. Manage news, reporters and your audience from one place.</p>
           <div className="welcome-actions">
             <button type="button" className="review-news-button" onClick={() => onNavigate("News Queue")}>▤ &nbsp; Review News <span>↗</span></button>

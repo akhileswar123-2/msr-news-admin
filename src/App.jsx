@@ -196,7 +196,7 @@ function App() {
         </header>
 
         {activeMenu === "Dashboard" ? (
-          <Dashboard onNavigate={navigateToMenu} menuItems={menuItems} submissions={submissions} />
+          <Dashboard adminName={adminProfile.name} onNavigate={navigateToMenu} menuItems={menuItems} submissions={submissions} />
         ) : activeMenu === "User Management" ? (
           <UserManagement />
         ) : activeMenu === "Reporter Management" ? (
