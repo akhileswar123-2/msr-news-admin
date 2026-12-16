@@ -1,5 +1,5 @@
  
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Analytics from "./Analytics.jsx";
 import AuditLog from "./AuditLog.jsx";
@@ -61,6 +61,8 @@ function App() {
   const location = useLocation();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [submissions, setSubmissions] = useState(initialSubmissions);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
   const currentPath = location.pathname.replace(/\/+$/, "") || "/";
   const activeMenu = menuItems.find((item) => getMenuRoute(item.name) === currentPath)?.name ?? "Dashboard";
   const navigateToMenu = (name) => navigate(getMenuRoute(name));
@@ -71,6 +73,26 @@ function App() {
       )
     );
   };
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (!profileMenuRef.current?.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsProfileMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
 
   const handleLogin = () => {
     setIsLoggedIn(true);
@@ -104,13 +126,6 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="admin-user">
-            <div className="admin-avatar">A</div>
-            <div><strong>Administrator</strong><span>Super Admin</span></div>
-          </div>
-          <button className="logout-button" onClick={handleLogout}><span aria-hidden="true">↪</span> Logout</button>
-        </div>
       </aside>
 
       <main className="admin-main">
@@ -118,6 +133,48 @@ function App() {
           <div className="header-title">
             <p>MSR NEWS / ADMINISTRATION</p>
             <h2>Admin Control Panel</h2>
+          </div>
+          <div className="admin-profile" ref={profileMenuRef}>
+            <button
+              type="button"
+              className="admin-profile-trigger"
+              aria-label="Open Administrator profile menu"
+              aria-expanded={isProfileMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
+            >
+              <span className="header-avatar" aria-hidden="true">A</span>
+              <span className="admin-profile-label">
+                <strong>Administrator</strong>
+                <small>Super Admin</small>
+              </span>
+              <span className="admin-profile-chevron" aria-hidden="true">⌄</span>
+            </button>
+            {isProfileMenuOpen && (
+              <div className="admin-profile-dropdown" role="menu" aria-label="Administrator profile options">
+                <div className="admin-profile-summary">
+                  <span className="header-avatar profile-avatar" aria-hidden="true">A</span>
+                  <div>
+                    <strong>Administrator</strong>
+                    <span>Super Admin</span>
+                  </div>
+                </div>
+                <div className="admin-profile-divider" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsProfileMenuOpen(false);
+                    navigateToMenu("Settings");
+                  }}
+                >
+                  Account settings
+                </button>
+                <button type="button" role="menuitem" onClick={handleLogout}>
+                  Sign out
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
