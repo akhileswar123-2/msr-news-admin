@@ -20,7 +20,7 @@ function LoginPage({ onLogin }) {
     }
 
     setMessage("");
-    onLogin();
+    onLogin({ email: userId.trim() });
   };
 
   const handleSignup = (event) => {
@@ -35,7 +35,7 @@ function LoginPage({ onLogin }) {
     }
 
     setMessage("");
-    onLogin();
+    onLogin({ name: fullName.trim(), email: userId.trim() });
   };
 
   const changeAuthMode = (mode) => {

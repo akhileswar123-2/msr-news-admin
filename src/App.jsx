@@ -60,6 +60,11 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [adminProfile, setAdminProfile] = useState({
+    name: "Administrator",
+    email: "",
+    role: "Super Admin",
+  });
   const [submissions, setSubmissions] = useState(initialSubmissions);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
@@ -94,7 +99,12 @@ function App() {
     };
   }, [isProfileMenuOpen]);
 
-  const handleLogin = () => {
+  const handleLogin = (profile = {}) => {
+    setAdminProfile({
+      name: profile.name?.trim() || "Administrator",
+      email: profile.email?.trim() || "",
+      role: "Super Admin",
+    });
     setIsLoggedIn(true);
     if (currentPath === "/" || currentPath === "/admin-login") {
       navigate(getMenuRoute("Dashboard"), { replace: true });
@@ -138,25 +148,32 @@ function App() {
             <button
               type="button"
               className="admin-profile-trigger"
-              aria-label="Open Administrator profile menu"
+              aria-label={`Open ${adminProfile.name} profile menu`}
               aria-expanded={isProfileMenuOpen}
               aria-haspopup="menu"
               onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
             >
-              <span className="header-avatar" aria-hidden="true">A</span>
+              <span className="header-avatar" aria-hidden="true">
+                {adminProfile.name.trim().charAt(0).toUpperCase() || "A"}
+              </span>
               <span className="admin-profile-label">
-                <strong>Administrator</strong>
-                <small>Super Admin</small>
+                <strong>{adminProfile.name}</strong>
+                <small>{adminProfile.role}</small>
               </span>
               <span className="admin-profile-chevron" aria-hidden="true">⌄</span>
             </button>
             {isProfileMenuOpen && (
               <div className="admin-profile-dropdown" role="menu" aria-label="Administrator profile options">
                 <div className="admin-profile-summary">
-                  <span className="header-avatar profile-avatar" aria-hidden="true">A</span>
+                  <span className="header-avatar profile-avatar" aria-hidden="true">
+                    {adminProfile.name.trim().charAt(0).toUpperCase() || "A"}
+                  </span>
                   <div>
-                    <strong>Administrator</strong>
-                    <span>Super Admin</span>
+                    <strong>{adminProfile.name}</strong>
+                    {adminProfile.email && (
+                      <span className="admin-profile-email">{adminProfile.email}</span>
+                    )}
+                    <span>{adminProfile.role}</span>
                   </div>
                 </div>
                 <div className="admin-profile-divider" />
