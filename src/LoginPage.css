@@ -202,6 +202,38 @@
   box-shadow: 0 20px 55px rgba(30, 75, 135, 0.14);
 }
 
+.auth-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  margin-bottom: 22px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f0f4fa;
+}
+
+.auth-switcher button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-switcher button.active {
+  background: #fff;
+  color: #16427f;
+  box-shadow: 0 2px 7px rgba(30, 75, 135, 0.12);
+}
+
+.auth-switcher button:focus-visible {
+  outline: 2px solid #3777c8;
+  outline-offset: 2px;
+}
+
 .login-heading {
   margin-bottom: 20px;
   text-align: center;

@@ -2,18 +2,42 @@ import { useState } from "react";
 import "./LoginPage.css";
 
 function LoginPage({ onLogin }) {
+  const [authMode, setAuthMode] = useState("signup");
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [fullName, setFullName] = useState("");
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [resetUserId, setResetUserId] = useState("");
   const [message, setMessage] = useState("");
   const [resetMessage, setResetMessage] = useState("");
+
+  const changeAuthMode = (mode) => {
+    setAuthMode(mode);
+    setMessage("");
+    setShowForgotPassword(false);
+  };
 
   const handleLogin = (event) => {
     event.preventDefault();
     if (!userId.trim() || !password.trim()) {
       setMessage("Please enter your email address and password.");
+      return;
+    }
+
+    setMessage("");
+    onLogin();
+  };
+
+  const handleSignup = (event) => {
+    event.preventDefault();
+    if (!fullName.trim() || !userId.trim() || !password.trim() || !confirmPassword.trim()) {
+      setMessage("Please complete all fields.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessage("Passwords do not match.");
       return;
     }
 
@@ -47,6 +71,24 @@ function LoginPage({ onLogin }) {
 
           {!showForgotPassword ? (
             <>
+              <div className="auth-switcher" role="group" aria-label="Admin account access">
+                <button
+                  type="button"
+                  aria-pressed={authMode === "signup"}
+                  className={authMode === "signup" ? "active" : ""}
+                  onClick={() => changeAuthMode("signup")}
+                >
+                  Sign Up
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={authMode === "signin"}
+                  className={authMode === "signin" ? "active" : ""}
+                  onClick={() => changeAuthMode("signin")}
+                >
+                  Sign In
+                </button>
+              </div>
               <div className="login-heading">
                 <div className="login-shield" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
@@ -54,45 +96,70 @@ function LoginPage({ onLogin }) {
                     <path d="m9 12 2 2 4-4" />
                   </svg>
                 </div>
-                <h1>Admin <span>Login</span></h1>
-                <p>Sign in to access the MSR NEWS Admin Panel</p>
+                <h1>Admin <span>{authMode === "signup" ? "Sign Up" : "Sign In"}</span></h1>
+                <p>{authMode === "signup" ? "Create your MSR NEWS Admin Panel account" : "Sign in to access the MSR NEWS Admin Panel"}</p>
               </div>
-              <form onSubmit={handleLogin}>
-                <div className="form-group">
-                  <label htmlFor="userId">Email Address</label>
-                  <div className="input-wrap">
-                    <span className="field-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="5" width="18" height="14" rx="2" />
-                        <path d="m4 7 8 6 8-6" />
-                      </svg>
-                    </span>
-                    <input id="userId" type="text" inputMode="email" autoComplete="username" placeholder="Enter your email address" value={userId} onChange={(event) => setUserId(event.target.value)} />
+              {authMode === "signup" ? (
+                <form onSubmit={handleSignup}>
+                  <div className="form-group">
+                    <label htmlFor="signupName">Full Name</label>
+                    <input id="signupName" type="text" autoComplete="name" placeholder="Enter your full name" value={fullName} onChange={(event) => setFullName(event.target.value)} required />
                   </div>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="password">Password</label>
-                  <div className="password-wrapper">
-                    <span className="field-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <rect x="4" y="10" width="16" height="11" rx="2" />
-                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                      </svg>
-                    </span>
-                    <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} />
-                    <button type="button" className="show-password" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>
-                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
-                        <circle cx="12" cy="12" r="2.5" />
-                      </svg>
-                    </button>
+                  <div className="form-group">
+                    <label htmlFor="signupEmail">Email Address</label>
+                    <input id="signupEmail" type="email" autoComplete="email" placeholder="Enter your email address" value={userId} onChange={(event) => setUserId(event.target.value)} required />
                   </div>
-                </div>
-                {message && <div className="login-message">{message}</div>}
-                <button type="submit" className="login-button">Login <span>→</span></button>
-              </form>
-              <div className="security-note"><span>Only Authorized Personnel</span></div>
-              <button type="button" className="forgot-button" onClick={() => { setShowForgotPassword(true); setResetMessage(""); }}>Forgot Password?</button>
+                  <div className="form-group">
+                    <label htmlFor="signupPassword">Password</label>
+                    <input id="signupPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Create a password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="confirmPassword">Confirm Password</label>
+                    <input id="confirmPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+                  </div>
+                  {message && <div className="login-message" role="alert">{message}</div>}
+                  <button type="submit" className="login-button">Create Account <span>→</span></button>
+                </form>
+              ) : (
+                <>
+                  <form onSubmit={handleLogin}>
+                    <div className="form-group">
+                      <label htmlFor="userId">Email Address</label>
+                      <div className="input-wrap">
+                        <span className="field-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="m4 7 8 6 8-6" />
+                          </svg>
+                        </span>
+                        <input id="userId" type="email" autoComplete="username" placeholder="Enter your email address" value={userId} onChange={(event) => setUserId(event.target.value)} required />
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="password">Password</label>
+                      <div className="password-wrapper">
+                        <span className="field-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none">
+                            <rect x="4" y="10" width="16" height="11" rx="2" />
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                          </svg>
+                        </span>
+                        <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+                        <button type="button" className="show-password" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>
+                          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+                            <circle cx="12" cy="12" r="2.5" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    {message && <div className="login-message" role="alert">{message}</div>}
+                    <button type="submit" className="login-button">Sign In <span>→</span></button>
+                  </form>
+                  <div className="security-note"><span>Only Authorized Personnel</span></div>
+                  <button type="button" className="forgot-button" onClick={() => { setShowForgotPassword(true); setResetMessage(""); }}>Forgot Password?</button>
+                </>
+              )}
             </>
           ) : (
             <div className="forgot-panel">
