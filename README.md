@@ -39,7 +39,7 @@ The admin API stores and protects Users, Reporters, KYC records, News Queue subm
 
 Notifications are saved in SQLite and can select Resend email, Firebase Cloud Messaging, Twilio SMS, or an admin-only saved record. Provider credentials are read from `.env`; live sends remain disabled unless `NOTIFICATIONS_LIVE_SENDS=true` is explicitly set. Email/SMS sends only target records with the corresponding consent flag; SMS additionally requires an E.164 number. Web push requires a connected client app to register tokens, which this admin-only repository does not yet include. Delivery uses an explicit confirmation, records provider results without storing raw recipient addresses in delivery logs, and avoids retrying recipients already marked sent.
 
-Before enabling delivery, verify the sender domain/phone and provider accounts, add real recipient data, capture and document consent and opt-out handling, test with controlled recipients, and follow applicable privacy and messaging laws. No provider sends occur in local tests. Breaking News and published stories are not yet sent to a separate public-facing news application. KYC document uploads/previews are also not configured; do not enter real identity documents into this prototype.
+Before enabling delivery, verify the sender domain/phone and provider accounts, add real recipient data, capture and document consent and opt-out handling, test with controlled recipients, and follow applicable privacy and messaging laws. No provider sends occur in local tests. Published Editor Workspace articles are available to the public news frontend through a read-only API. Drafts and other admin records are never returned by that endpoint. KYC document uploads/previews are not configured; do not enter real identity documents into this prototype.
 
 For production, set `NODE_ENV=production`, configure `ADMIN_SIGNUP_KEY`, `APP_ORIGIN`, `DATABASE_PATH`, `HOST`, and `PORT`, and serve the frontend and API through the same HTTPS origin. Do not expose the API directly without a trusted reverse proxy and secure deployment configuration.
 
@@ -61,6 +61,7 @@ For production, set `NODE_ENV=production`, configure `ADMIN_SIGNUP_KEY`, `APP_OR
 - `POST /api/admin/notifications/:id/send` (requires `{ "confirm": true }`; live sends are disabled by default)
 - `GET /api/admin/notifications/:id/deliveries`
 - `GET /api/health`
+- `GET /api/public/articles` (published article fields only; no admin session required)
 
 All `/api/admin/*` routes require a valid admin session. Supported record collections are `users`, `reporters`, `kyc`, `submissions`, `articles`, `alerts`, `categories`, `locations`, and `notifications`.
 

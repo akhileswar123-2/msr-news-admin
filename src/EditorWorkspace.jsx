@@ -3,7 +3,20 @@ import AdminDataStatus from "./AdminDataStatus.jsx";
 import useAdminCollection from "./useAdminCollection.js";
 import "./EditorWorkspace.css";
 
-const emptyArticle = { title: "", editor: "", status: "In Review" };
+const emptyArticle = {
+  title: "",
+  editor: "",
+  status: "In Review",
+  summary: "",
+  content: "",
+  category: "",
+  location: "",
+  district: "",
+  language: "en",
+  reporter: "",
+  featured: false,
+  breaking: false,
+};
 
 function EditorWorkspace() {
   const { items: articles, loading, error, create, update, remove } = useAdminCollection("articles");
@@ -37,6 +50,15 @@ function EditorWorkspace() {
       title: article.title,
       editor: article.editor,
       status: article.status,
+      summary: article.summary || "",
+      content: article.content || "",
+      category: article.category || "",
+      location: article.location || "",
+      district: article.district || "",
+      language: article.language || "en",
+      reporter: article.reporter || "",
+      featured: article.featured === true,
+      breaking: article.breaking === true,
     });
     setFormMessage("");
     setShowForm(true);
@@ -89,7 +111,7 @@ function EditorWorkspace() {
         <div>
           <div className="editor-workspace-breadcrumb">Administration / Editor Workspace</div>
           <h1>Editor Workspace</h1>
-          <p>Review saved news content. Public-site publishing is not configured.</p>
+          <p>Publish complete articles to the public MSR News site.</p>
         </div>
         <button className="editor-add-button" onClick={openNewArticleForm}>
           <span aria-hidden="true">＋</span> Add New
@@ -170,7 +192,7 @@ function EditorWorkspace() {
             <div className="editor-modal-heading">
               <div>
                 <h2 id="editor-modal-title">{editingId === null ? "Add Article" : "Edit Article"}</h2>
-                <p>Enter the article and assignment details.</p>
+                <p>Published articles require a summary, full story, category, and location.</p>
               </div>
               <button type="button" className="editor-modal-close" aria-label="Close dialog" onClick={() => setShowForm(false)}>×</button>
             </div>
@@ -183,6 +205,43 @@ function EditorWorkspace() {
                 <span>Assigned Editor</span>
                 <input value={formData.editor} onChange={(event) => setFormData({ ...formData, editor: event.target.value })} placeholder="Enter editor name" />
               </label>
+              <label className="editor-form-field">
+                <span>Summary</span>
+                <textarea maxLength={600} value={formData.summary} onChange={(event) => setFormData({ ...formData, summary: event.target.value })} placeholder="Short summary shown on news cards" />
+              </label>
+              <label className="editor-form-field">
+                <span>Full Story</span>
+                <textarea className="editor-story-field" maxLength={20000} value={formData.content} onChange={(event) => setFormData({ ...formData, content: event.target.value })} placeholder="Write the article content" />
+              </label>
+              <div className="editor-form-grid">
+                <label className="editor-form-field">
+                  <span>Category</span>
+                  <input maxLength={80} value={formData.category} onChange={(event) => setFormData({ ...formData, category: event.target.value })} placeholder="e.g. Local News" />
+                </label>
+                <label className="editor-form-field">
+                  <span>Location</span>
+                  <input maxLength={160} value={formData.location} onChange={(event) => setFormData({ ...formData, location: event.target.value })} placeholder="City or region" />
+                </label>
+                <label className="editor-form-field">
+                  <span>District (optional)</span>
+                  <input maxLength={80} value={formData.district} onChange={(event) => setFormData({ ...formData, district: event.target.value })} placeholder="District" />
+                </label>
+                <label className="editor-form-field">
+                  <span>Language</span>
+                  <select value={formData.language} onChange={(event) => setFormData({ ...formData, language: event.target.value })}>
+                    <option value="en">English</option>
+                    <option value="te">Telugu</option>
+                  </select>
+                </label>
+                <label className="editor-form-field">
+                  <span>Reporter (optional)</span>
+                  <input maxLength={100} value={formData.reporter} onChange={(event) => setFormData({ ...formData, reporter: event.target.value })} placeholder="Displayed byline (defaults to editor)" />
+                </label>
+              </div>
+              <div className="editor-form-options">
+                <label><input type="checkbox" checked={formData.featured} onChange={(event) => setFormData({ ...formData, featured: event.target.checked })} /> Featured story</label>
+                <label><input type="checkbox" checked={formData.breaking} onChange={(event) => setFormData({ ...formData, breaking: event.target.checked })} /> Breaking news</label>
+              </div>
               <label className="editor-form-field">
                 <span>Status</span>
                 <select value={formData.status} onChange={(event) => setFormData({ ...formData, status: event.target.value })}>

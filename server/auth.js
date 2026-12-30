@@ -10,7 +10,7 @@ const SESSION_COOKIE = "msr_admin_session";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const PASSWORD_HASH_BYTES = 64;
 const PASSWORD_MIN_LENGTH = 8;
-const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 128 * 1024;
 const MAX_ATTEMPTS = 8;
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -186,6 +186,36 @@ export function createAuthServer({
     const url = new URL(request.url, "http://localhost");
     if (request.method === "GET" && url.pathname === "/api/health") {
       sendJson(response, 200, { ok: true });
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/public/articles") {
+      const articles = database.prepare(`
+        SELECT id, payload, created_at FROM admin_records
+        WHERE resource = 'articles'
+        ORDER BY created_at DESC, id DESC
+      `).all()
+        .map((row) => ({ ...JSON.parse(row.payload), id: row.id, createdAt: row.created_at }))
+        .filter((article) => article.status === "Published" &&
+          ["summary", "content", "category", "location"].every((field) =>
+            typeof article[field] === "string" && article[field].trim()
+          ))
+        .map((article) => ({
+          id: String(article.id),
+          headline: article.title,
+          summary: article.summary,
+          content: article.content,
+          category: article.category,
+          location: article.location,
+          district: article.district || "",
+          language: article.language || "en",
+          reporter: article.reporter || article.editor,
+          date: article.createdAt,
+          status: "published",
+          featured: article.featured === true,
+          breaking: article.breaking === true,
+        }));
+      sendJson(response, 200, { articles });
       return;
     }
 

@@ -57,6 +57,15 @@ const recordFields = {
     title: (value) => text(value, "Title", 300),
     editor: (value) => text(value, "Editor", 100),
     status: oneOf("Status", ["In Review", "Pending", "Draft", "Published", "Rejected"]),
+    summary: (value) => text(value, "Summary", 600, true),
+    content: (value) => text(value, "Content", 20000, true),
+    category: (value) => text(value, "Category", 80, true),
+    location: (value) => text(value, "Location", 160, true),
+    district: (value) => text(value, "District", 80, true),
+    language: (value) => text(value, "Language", 20, true),
+    reporter: (value) => text(value, "Reporter", 100, true),
+    featured: booleanValue("Featured"),
+    breaking: booleanValue("Breaking news"),
   },
   alerts: {
     headline: (value) => text(value, "Headline", 300),
@@ -234,7 +243,7 @@ function channelArray(value) {
   return value;
 }
 
-function validateRecord(resource, data, { partial = false } = {}) {
+function validateRecord(resource, data, { partial = false, allowIncompletePublished = false } = {}) {
   const fields = recordFields[resource];
   if (!fields || data === null || Array.isArray(data) || typeof data !== "object") {
     throw new AdminDataError(400, "Record must be a JSON object.");
@@ -255,11 +264,19 @@ function validateRecord(resource, data, { partial = false } = {}) {
     validated.smsConsent ??= false;
     validated.webPushConsent ??= false;
   }
+  if (!partial && resource === "articles") {
+    validated.featured ??= false;
+    validated.breaking ??= false;
+  }
   if (!partial) {
     for (const field of requiredFields[resource]) {
       if (!Object.hasOwn(validated, field)) {
         throw new AdminDataError(400, `Field "${field}" is required.`);
       }
+    }
+    if (resource === "articles" && !allowIncompletePublished && validated.status === "Published" &&
+        ["summary", "content", "category", "location"].some((field) => !validated[field])) {
+      throw new AdminDataError(400, "Published articles need a summary, full content, category, and location.");
     }
   }
   return validated;
@@ -649,7 +666,11 @@ export function handleAdminRecords(database, request, response, admin, notificat
       `).get(resource, id);
       if (!existingRow) throw new AdminDataError(404, "Record not found.");
       const current = JSON.parse(existingRow.payload);
-      const merged = validateRecord(resource, { ...current, ...changes });
+      const merged = validateRecord(resource, { ...current, ...changes }, { allowIncompletePublished: true });
+      if (resource === "articles" && changes.status === "Published" &&
+          ["summary", "content", "category", "location"].some((field) => !merged[field])) {
+        throw new AdminDataError(400, "Published articles need a summary, full content, category, and location.");
+      }
       ensureUnique(database, resource, merged, id);
       const now = new Date().toISOString();
       database.prepare(`

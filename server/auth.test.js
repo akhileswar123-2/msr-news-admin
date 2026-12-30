@@ -205,6 +205,76 @@ test("admin collections require a session and persist validated CRUD changes", a
   assert.equal(analytics.activity.labels.length, 12);
 });
 
+test("public article feed exposes only complete published articles without admin auth", async (t) => {
+  const baseUrl = await startTestServer(t, { signupKey: "test-invite" });
+  const signupResponse = await postJson(baseUrl, "/api/auth/signup", {
+    name: "QA Admin",
+    email: "qa@example.com",
+    password: "correct-horse-42",
+    signupCode: "test-invite",
+  });
+  const cookie = signupResponse.headers.get("set-cookie").split(";")[0];
+  const headers = {
+    "Content-Type": "application/json",
+    Origin: "http://localhost:5173",
+    Cookie: cookie,
+  };
+  const initialFeed = await fetch(`${baseUrl}/api/public/articles`);
+  assert.equal(initialFeed.status, 200);
+  assert.deepEqual((await initialFeed.json()).articles, []);
+
+  const incompleteArticle = await fetch(`${baseUrl}/api/admin/records/articles`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      title: "Incomplete story",
+      editor: "QA Editor",
+      status: "Published",
+    }),
+  });
+  assert.equal(incompleteArticle.status, 400);
+
+  const article = {
+    title: "Community library opens",
+    editor: "QA Editor",
+    status: "Draft",
+    summary: "A new library has opened in the city.",
+    content: "The community library opened on Monday.",
+    category: "Local News",
+    location: "Hyderabad",
+    district: "Hyderabad",
+    language: "en",
+    reporter: "Staff Reporter",
+    featured: true,
+    breaking: false,
+  };
+  const draftResponse = await fetch(`${baseUrl}/api/admin/records/articles`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(article),
+  });
+  assert.equal(draftResponse.status, 201);
+  const draft = (await draftResponse.json()).item;
+  assert.deepEqual((await (await fetch(`${baseUrl}/api/public/articles`)).json()).articles, []);
+
+  const publishResponse = await fetch(`${baseUrl}/api/admin/records/articles/${draft.id}`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ status: "Published" }),
+  });
+  assert.equal(publishResponse.status, 200);
+  const feedResponse = await fetch(`${baseUrl}/api/public/articles`);
+  assert.equal(feedResponse.status, 200);
+  const published = (await feedResponse.json()).articles;
+  assert.equal(published.length, 1);
+  assert.equal(published[0].id, String(draft.id));
+  assert.equal(published[0].headline, article.title);
+  assert.equal(published[0].content, article.content);
+  assert.equal(published[0].reporter, article.reporter);
+  assert.equal(published[0].status, "published");
+  assert.equal("editor" in published[0], false);
+});
+
 test("notification delivery remains gated and requires opted-in recipients", async (t) => {
   const baseUrl = await startTestServer(t, {
     signupKey: "test-invite",

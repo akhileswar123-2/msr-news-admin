@@ -310,8 +310,10 @@
 
 .editor-modal {
   width: 100%;
-  max-width: 490px;
+  max-width: 650px;
+  max-height: calc(100vh - 40px);
   padding: 25px;
+  overflow-y: auto;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 15px 50px rgba(0,0,0,0.18);
@@ -361,11 +363,12 @@
 }
 
 .editor-form-field input,
-.editor-form-field select {
+.editor-form-field select,
+.editor-form-field textarea {
   box-sizing: border-box;
   width: 100%;
-  height: 43px;
-  padding: 0 12px;
+  min-height: 43px;
+  padding: 11px 12px;
   border: 1px solid #dce3ed;
   border-radius: 6px;
   outline: 0;
@@ -374,10 +377,41 @@
   font-size: 13px;
 }
 
+.editor-form-field textarea {
+  min-height: 88px;
+  resize: vertical;
+  font: inherit;
+}
+
+.editor-form-field .editor-story-field {
+  min-height: 180px;
+}
+
 .editor-form-field input:focus,
-.editor-form-field select:focus {
+.editor-form-field select:focus,
+.editor-form-field textarea:focus {
   border-color: #3479d5;
   box-shadow: 0 0 0 3px rgba(52,121,213,0.1);
+}
+
+.editor-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+}
+
+.editor-form-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: #34445c;
+  font-size: 13px;
+}
+
+.editor-form-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .editor-form-message {
@@ -435,6 +469,12 @@
   .editor-search {
     width: 100%;
     box-sizing: border-box;
+  }
+}
+
+@media (max-width: 560px) {
+  .editor-form-grid {
+    grid-template-columns: 1fr;
   }
 }
 
