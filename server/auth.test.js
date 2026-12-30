@@ -114,7 +114,9 @@ test("admin collections require a session and persist validated CRUD changes", a
 
   const initialResponse = await fetch(`${baseUrl}/api/admin/records/users`, { headers });
   assert.equal(initialResponse.status, 200);
-  assert.equal((await initialResponse.json()).items.length, 3);
+  const initialUsers = (await initialResponse.json()).items;
+  assert.equal(initialUsers.length, 3);
+  assert.ok(initialUsers.every((user) => user.emailConsent === false && user.smsConsent === false));
 
   const invalidDeliveryState = await fetch(`${baseUrl}/api/admin/records/notifications`, {
     method: "POST",
@@ -123,7 +125,8 @@ test("admin collections require a session and persist validated CRUD changes", a
       title: "Test message",
       message: "Message delivery is not configured.",
       audience: "All Users",
-      status: "Sent",
+      channels: [],
+      status: "Ready",
       time: "Now",
     }),
   });
@@ -143,6 +146,8 @@ test("admin collections require a session and persist validated CRUD changes", a
   assert.equal(createResponse.status, 201);
   const created = (await createResponse.json()).item;
   assert.equal(created.id, 4);
+  assert.equal(created.emailConsent, false);
+  assert.equal(created.smsConsent, false);
 
   const updateResponse = await fetch(`${baseUrl}/api/admin/records/users/${created.id}`, {
     method: "PATCH",
@@ -150,7 +155,10 @@ test("admin collections require a session and persist validated CRUD changes", a
     body: JSON.stringify({ status: "Blocked" }),
   });
   assert.equal(updateResponse.status, 200);
-  assert.equal((await updateResponse.json()).item.status, "Blocked");
+  const updatedUser = (await updateResponse.json()).item;
+  assert.equal(updatedUser.status, "Blocked");
+  assert.equal(updatedUser.emailConsent, false);
+  assert.equal(updatedUser.smsConsent, false);
 
   const duplicateResponse = await fetch(`${baseUrl}/api/admin/records/users`, {
     method: "POST",
@@ -195,6 +203,100 @@ test("admin collections require a session and persist validated CRUD changes", a
   const analytics = await analyticsResponse.json();
   assert.equal(analytics.metrics.users, 3);
   assert.equal(analytics.activity.labels.length, 12);
+});
+
+test("notification delivery remains gated and requires opted-in recipients", async (t) => {
+  const baseUrl = await startTestServer(t, {
+    signupKey: "test-invite",
+    notificationEnv: {},
+  });
+  const signupResponse = await postJson(baseUrl, "/api/auth/signup", {
+    name: "QA Admin",
+    email: "qa@example.com",
+    password: "correct-horse-42",
+    signupCode: "test-invite",
+  });
+  const cookie = signupResponse.headers.get("set-cookie").split(";")[0];
+  const headers = {
+    "Content-Type": "application/json",
+    Origin: "http://localhost:5173",
+    Cookie: cookie,
+  };
+  const statusResponse = await fetch(`${baseUrl}/api/admin/notifications/status`, { headers });
+  assert.equal(statusResponse.status, 200);
+  const providerStatus = await statusResponse.json();
+  assert.equal(providerStatus.liveSendingEnabled, false);
+  assert.equal(providerStatus.channels.email.enabled, false);
+
+  const createResponse = await fetch(`${baseUrl}/api/admin/records/notifications`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      title: "Test email",
+      message: "Must not be sent in tests.",
+      audience: "All Users",
+      channels: ["email"],
+      status: "Ready",
+      time: "Ready for delivery",
+    }),
+  });
+  assert.equal(createResponse.status, 201);
+  const notification = (await createResponse.json()).item;
+  const disabledSend = await postJson(
+    baseUrl,
+    `/api/admin/notifications/${notification.id}/send`,
+    { confirm: true },
+    cookie,
+  );
+  assert.equal(disabledSend.status, 503);
+
+  const optedOutServer = await startTestServer(t, {
+    signupKey: "test-invite",
+    notificationEnv: {
+      NOTIFICATIONS_LIVE_SENDS: "true",
+      RESEND_API_KEY: "test-key-not-used",
+      NOTIFICATION_FROM_EMAIL: "news@example.com",
+    },
+  });
+  const optedOutSignup = await postJson(optedOutServer, "/api/auth/signup", {
+    name: "QA Admin 2",
+    email: "qa2@example.com",
+    password: "correct-horse-42",
+    signupCode: "test-invite",
+  });
+  const optedOutCookie = optedOutSignup.headers.get("set-cookie").split(";")[0];
+  const optedOutHeaders = { ...headers, Cookie: optedOutCookie };
+  const configuredStatusResponse = await fetch(`${optedOutServer}/api/admin/notifications/status`, {
+    headers: optedOutHeaders,
+  });
+  const configuredStatus = await configuredStatusResponse.json();
+  assert.equal(configuredStatus.channels.email.configured, true);
+  assert.equal(configuredStatus.channels.email.enabled, true);
+  const optedOutCreate = await fetch(`${optedOutServer}/api/admin/records/notifications`, {
+    method: "POST",
+    headers: optedOutHeaders,
+    body: JSON.stringify({
+      title: "Test email",
+      message: "Must not be sent to opted-out recipients.",
+      audience: "All Users",
+      channels: ["email"],
+      status: "Ready",
+      time: "Ready for delivery",
+    }),
+  });
+  const optedOutNotification = (await optedOutCreate.json()).item;
+  const noRecipients = await postJson(
+    optedOutServer,
+    `/api/admin/notifications/${optedOutNotification.id}/send`,
+    { confirm: true },
+    optedOutCookie,
+  );
+  assert.equal(noRecipients.status, 409);
+  const deliveries = await fetch(
+    `${optedOutServer}/api/admin/notifications/${optedOutNotification.id}/deliveries`,
+    { headers: optedOutHeaders },
+  );
+  assert.deepEqual((await deliveries.json()).deliveries, []);
 });
 
 test("admin writes reject unexpected origins and malformed settings", async (t) => {

@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AdminDataStatus from "./AdminDataStatus.jsx";
+import { getNotificationDeliveryStatus, sendAdminNotification } from "./adminApi.js";
 import useAdminCollection from "./useAdminCollection.js";
 import "./Notifications.css";
 
-const emptyNotification = { title: "", message: "", audience: "All Users", status: "Draft" };
+const emptyNotification = { title: "", message: "", audience: "All Users", channels: ["in-app"], status: "Draft" };
 
 function Notifications() {
-  const { items: notifications, loading, error, create, update, remove } = useAdminCollection("notifications");
+  const { items: notifications, loading, error, create, update, remove, replace } = useAdminCollection("notifications");
+  const [deliveryStatus, setDeliveryStatus] = useState(null);
+  const [deliveryError, setDeliveryError] = useState("");
+  const [deliveryMessage, setDeliveryMessage] = useState("");
+  const [sendingId, setSendingId] = useState(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
@@ -24,6 +29,20 @@ function Notifications() {
   const readyCount = notifications.filter((item) => item.status === "Ready").length;
   const draftCount = notifications.filter((item) => item.status === "Draft").length;
 
+  useEffect(() => {
+    let active = true;
+    getNotificationDeliveryStatus()
+      .then((status) => {
+        if (active) setDeliveryStatus(status);
+      })
+      .catch((requestError) => {
+        if (active) setDeliveryError(requestError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const openNewForm = () => {
     setEditingId(null);
     setFormData(emptyNotification);
@@ -37,7 +56,8 @@ function Notifications() {
       title: notification.title,
       message: notification.message,
       audience: notification.audience,
-      status: notification.status,
+      channels: notification.channels || ["in-app"],
+      status: notification.status === "Ready" ? "Ready" : "Draft",
     });
     setFormMessage("");
     setShowForm(true);
@@ -69,6 +89,24 @@ function Notifications() {
     setFormMessage("");
   };
 
+  const sendNotification = async (notification) => {
+    if (!window.confirm(`Send "${notification.title}" through the selected channels to recipients who have explicitly opted in?`)) return;
+    setSendingId(notification.id);
+    setDeliveryMessage("");
+    setDeliveryError("");
+    try {
+      const result = await sendAdminNotification(notification.id);
+      replace(result.item);
+      setDeliveryMessage(result.outcomes.map((outcome) =>
+        `${outcome.channel}: ${outcome.sent} sent, ${outcome.failed} failed, ${outcome.skipped} skipped`
+      ).join(" · "));
+    } catch (requestError) {
+      setDeliveryError(requestError.message);
+    } finally {
+      setSendingId(null);
+    }
+  };
+
   const deleteNotification = async (id) => {
     if (window.confirm("Are you sure you want to delete this notification?")) {
       try {
@@ -89,13 +127,22 @@ function Notifications() {
         </div>
         <button className="notifications-add" onClick={openNewForm}>＋ Create Notification</button>
       </div>
-      <AdminDataStatus loading={loading} error={error} />
+      <AdminDataStatus loading={loading} error={error || deliveryError} />
+      {deliveryStatus && (
+        <section className="notification-provider-status" aria-label="Notification provider status">
+          <strong>Delivery providers</strong>
+          <span>Email: {deliveryStatus.channels.email.enabled ? "Enabled" : deliveryStatus.channels.email.configured ? "Configured; live sends off" : "Needs setup"}</span>
+          <span>Web push: {deliveryStatus.channels["web-push"].enabled ? "Enabled" : deliveryStatus.channels["web-push"].configured ? "Configured; live sends off" : "Needs setup"}</span>
+          <span>SMS: {deliveryStatus.channels.sms.enabled ? "Enabled" : deliveryStatus.channels.sms.configured ? "Configured; live sends off" : "Needs setup"}</span>
+        </section>
+      )}
+      {deliveryMessage && <p className="notification-delivery-result" role="status">{deliveryMessage}</p>}
 
       <div className="notifications-stats">
         <article><p>Total Notifications</p><h2>{notifications.length}</h2></article>
         <article className="scheduled"><p>Ready for Delivery</p><h2>{readyCount}</h2></article>
         <article className="draft"><p>Drafts</p><h2>{draftCount}</h2></article>
-        <article><p>Delivery</p><h2>Not configured</h2></article>
+        <article><p>Delivery</p><h2>{deliveryStatus?.liveSendingEnabled ? "Enabled" : "Disabled"}</h2></article>
       </div>
 
       <section className="notifications-records">
@@ -107,7 +154,7 @@ function Notifications() {
               <input aria-label="Search notifications" placeholder="Search notifications..." value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
             <select aria-label="Filter notifications by status" value={filter} onChange={(event) => setFilter(event.target.value)}>
-              <option>All</option><option>Ready</option><option>Draft</option>
+              <option>All</option><option>Ready</option><option>Draft</option><option>Sent</option><option>Partially Sent</option><option>Failed</option>
             </select>
           </div>
         </div>
@@ -124,6 +171,18 @@ function Notifications() {
                   <td>{notification.time}</td>
                   <td>
                     <div className="notification-actions">
+                    {(notification.status === "Ready" || notification.status === "Failed" || notification.status === "Partially Sent") &&
+                      notification.channels?.some((channel) => deliveryStatus?.channels[channel]?.enabled) && (
+                        <button
+                          className="send"
+                          aria-label={`Send ${notification.title}`}
+                          title="Send to opted-in recipients"
+                          disabled={sendingId === notification.id}
+                          onClick={() => sendNotification(notification)}
+                        >
+                          {sendingId === notification.id ? "…" : "➤"}
+                        </button>
+                      )}
                       <button className="edit" aria-label={`Edit ${notification.title}`} title="Edit notification" onClick={() => openEditForm(notification)}>
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20h9" /><path d="m16.5 3.5 4 4L9 19l-5 1 1-5L16.5 3.5Z" /></svg>
                       </button>
@@ -138,7 +197,7 @@ function Notifications() {
           </table>
         </div>
       </section>
-      <p className="notifications-delivery-note">Messages are saved in SQLite. Email, push, and SMS delivery is not configured.</p>
+      <p className="notifications-delivery-note">Live delivery is opt-in and disabled until provider credentials are configured and NOTIFICATIONS_LIVE_SENDS is explicitly enabled. Email and SMS require saved recipient consent; web push also requires tokens from a connected user app.</p>
 
       {showForm && (
         <div className="notifications-modal-overlay">
@@ -170,6 +229,30 @@ function Notifications() {
                   </select>
                 </label>
               </div>
+              <fieldset className="notification-channel-fields">
+                <legend>Delivery channels</legend>
+                {[
+                  ["in-app", "In-app record (saved only)"],
+                  ["email", "Email"],
+                  ["web-push", "Web push"],
+                  ["sms", "SMS"],
+                ].map(([channel, label]) => (
+                  <label key={channel}>
+                    <input
+                      type="checkbox"
+                      checked={formData.channels.includes(channel)}
+                      onChange={(event) => setFormData({
+                        ...formData,
+                        channels: event.target.checked
+                          ? [...formData.channels, channel]
+                          : formData.channels.filter((current) => current !== channel),
+                      })}
+                    />
+                    {label}
+                  </label>
+                ))}
+                <small>External sends require configured providers, verified addresses, and explicit recipient consent. Web push also needs tokens from a connected user app.</small>
+              </fieldset>
               {formMessage && <p className="notification-message">{formMessage}</p>}
               <div className="notification-form-actions">
                 <button type="button" className="notification-cancel" onClick={() => setShowForm(false)}>Cancel</button>

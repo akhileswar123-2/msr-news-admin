@@ -31,4 +31,4 @@ export const initialSubmissions = [
 export const isValidEmail = (email) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-export const isValidPhone = (phone) => /^\d{10}$/.test(phone);
+export const isValidPhone = (phone) => /^(?:\d{10}|\+[1-9]\d{7,14})$/.test(phone);

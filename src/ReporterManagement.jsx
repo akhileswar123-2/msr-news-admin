@@ -17,6 +17,7 @@ export default function ReporterManagement() {
 
   const emptyForm = {
     name: "", email: "", phone: "", location: "", category: "Local News",
+    emailConsent: false, smsConsent: false, webPushConsent: false,
   };
   const [formData, setFormData] = useState(emptyForm);
 
@@ -47,6 +48,9 @@ export default function ReporterManagement() {
       phone: reporter.phone,
       location: reporter.location,
       category: reporter.category,
+      emailConsent: reporter.emailConsent === true,
+      smsConsent: reporter.smsConsent === true,
+      webPushConsent: reporter.webPushConsent === true,
     });
     setFormMessage("");
     setShowForm(true);
@@ -65,7 +69,7 @@ export default function ReporterManagement() {
       return;
     }
     if (!isValidPhone(formData.phone)) {
-      setFormMessage("Phone number must contain 10 digits.");
+      setFormMessage("Enter a 10-digit phone number or international E.164 number.");
       return;
     }
 
@@ -191,8 +195,8 @@ export default function ReporterManagement() {
               ].map(([field, label, placeholder]) => (
                 <div className="user-form-group" key={field}>
                   <label>{label}</label>
-                  <input type="text" maxLength={field === "phone" ? 10 : undefined} placeholder={placeholder} value={formData[field]}
-                    onChange={(e) => setFormData({ ...formData, [field]: field === "phone" ? e.target.value.replace(/\D/g, "") : e.target.value })} />
+                  <input type="text" maxLength={field === "phone" ? 16 : undefined} placeholder={placeholder} value={formData[field]}
+                    onChange={(e) => setFormData({ ...formData, [field]: field === "phone" ? e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") : e.target.value })} />
                 </div>
               ))}
               <div className="user-form-group">
@@ -201,6 +205,12 @@ export default function ReporterManagement() {
                   <option>Local News</option><option>Politics</option><option>Education</option><option>Sports</option><option>Crime</option><option>Entertainment</option><option>Business</option>
                 </select>
               </div>
+              <fieldset className="notification-consent-fields">
+                <legend>Optional delivery consent</legend>
+                <label><input type="checkbox" checked={formData.emailConsent} onChange={(event) => setFormData({ ...formData, emailConsent: event.target.checked })} /> Email notifications</label>
+                <label><input type="checkbox" checked={formData.smsConsent} onChange={(event) => setFormData({ ...formData, smsConsent: event.target.checked })} /> SMS notifications</label>
+                <small>Only record consent you have verified. Email/SMS delivery will not be sent without it.</small>
+              </fieldset>
               {formMessage && <p className="user-form-error">{formMessage}</p>}
               <div className="user-modal-actions">
                 <button type="button" className="cancel-user-button" onClick={() => setShowForm(false)}>Cancel</button>

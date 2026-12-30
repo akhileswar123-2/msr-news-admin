@@ -103,6 +103,7 @@ export function createAuthServer({
   signupKey = process.env.ADMIN_SIGNUP_KEY || "",
   allowedOrigin = process.env.APP_ORIGIN || "http://localhost:5173",
   isProduction = process.env.NODE_ENV === "production",
+  notificationEnv = process.env,
 } = {}) {
   const resolvedDatabasePath = databasePath === ":memory:" ? databasePath : resolve(databasePath);
   if (resolvedDatabasePath !== ":memory:") {
@@ -201,7 +202,7 @@ export function createAuthServer({
         sendJson(response, 401, { message: "Not authenticated." });
         return;
       }
-      if (!handleAdminRecords(database, request, response, admin)) {
+      if (!await handleAdminRecords(database, request, response, admin, notificationEnv)) {
         sendJson(response, 404, { message: "Not found." });
       }
       return;
@@ -359,7 +360,7 @@ export function createAuthServer({
         : error instanceof SyntaxError
           ? 400
           : 500;
-    if (status >= 500) console.error("Admin API request failed:", error);
+    if (status >= 500 && status !== 503) console.error("Admin API request failed:", error);
     const message = Number.isInteger(error.status)
       ? error.message
       : status === 413

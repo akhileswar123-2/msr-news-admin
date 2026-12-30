@@ -64,5 +64,9 @@ export default function useAdminCollection(resource, { enabled = true } = {}) {
     setItems((current) => current.filter((item) => item.id !== id));
   });
 
-  return { items, loading, error, create, update, remove, reset };
+  const replace = (record) => {
+    setItems((current) => current.map((item) => item.id === record.id ? record : item));
+  };
+
+  return { items, loading, error, create, update, remove, replace, reset };
 }

@@ -69,6 +69,17 @@ export async function getAuditEvents() {
   return events;
 }
 
+export async function getNotificationDeliveryStatus() {
+  return request("/api/admin/notifications/status");
+}
+
+export async function sendAdminNotification(id) {
+  return request(`/api/admin/notifications/${id}/send`, {
+    method: "POST",
+    body: { confirm: true },
+  });
+}
+
 export async function getAnalytics(period) {
   return request(`/api/admin/analytics?period=${encodeURIComponent(period)}`);
 }

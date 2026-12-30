@@ -1,4 +1,9 @@
 import {
+  deliverNotification,
+  getNotificationDeliveryStatus,
+  initializeNotificationDelivery,
+} from "./notificationDelivery.js";
+import {
   initialKYCRecords,
   initialReporters,
   initialSubmissions,
@@ -12,6 +17,9 @@ const recordFields = {
     phone: phone,
     location: (value) => text(value, "Location", 120),
     status: oneOf("Status", ["Active", "Blocked"]),
+    emailConsent: booleanValue("Email consent"),
+    smsConsent: booleanValue("SMS consent"),
+    webPushConsent: booleanValue("Web push consent"),
   },
   reporters: {
     name: (value) => text(value, "Name", 100),
@@ -20,6 +28,9 @@ const recordFields = {
     location: (value) => text(value, "Location", 120),
     category: (value) => text(value, "Category", 80),
     status: oneOf("Status", ["Pending", "Approved", "Rejected"]),
+    emailConsent: booleanValue("Email consent"),
+    smsConsent: booleanValue("SMS consent"),
+    webPushConsent: booleanValue("Web push consent"),
   },
   kyc: {
     name: (value) => text(value, "Name", 100),
@@ -66,7 +77,8 @@ const recordFields = {
     title: (value) => text(value, "Title", 200),
     message: (value) => text(value, "Message", 1000),
     audience: oneOf("Audience", ["All Users", "Reporters", "Editors"]),
-    status: oneOf("Status", ["Draft", "Ready"]),
+    channels: channelArray,
+    status: oneOf("Status", ["Draft", "Ready", "Sent", "Partially Sent", "Failed"]),
     time: (value) => text(value, "Time", 100),
   },
 };
@@ -80,7 +92,7 @@ const requiredFields = {
   alerts: ["headline", "location", "status"],
   categories: ["name", "description", "status"],
   locations: ["name", "type", "status"],
-  notifications: ["title", "message", "audience", "status", "time"],
+  notifications: ["title", "message", "audience", "channels", "status", "time"],
 };
 
 const seedCollections = {
@@ -112,9 +124,9 @@ const seedCollections = {
     { id: 5, name: "Telangana", type: "State", status: "Active" },
   ],
   notifications: [
-    { id: 1, title: "Heavy rainfall warning in Hyderabad", message: "Stay informed about local weather updates.", audience: "All Users", status: "Ready", time: "Sample record" },
-    { id: 2, title: "New local news stories are available", message: "Read the latest updates from your area.", audience: "All Users", status: "Ready", time: "Sample record" },
-    { id: 3, title: "Weekly reporter briefing", message: "Review this week's editorial announcements.", audience: "Reporters", status: "Draft", time: "Sample record" },
+    { id: 1, title: "Heavy rainfall warning in Hyderabad", message: "Stay informed about local weather updates.", audience: "All Users", channels: ["in-app"], status: "Ready", time: "Sample record" },
+    { id: 2, title: "New local news stories are available", message: "Read the latest updates from your area.", audience: "All Users", channels: ["in-app"], status: "Ready", time: "Sample record" },
+    { id: 3, title: "Weekly reporter briefing", message: "Review this week's editorial announcements.", audience: "Reporters", channels: ["in-app"], status: "Draft", time: "Sample record" },
   ],
 };
 
@@ -180,8 +192,8 @@ function email(value) {
 
 function phone(value) {
   const normalized = text(value, "Phone number", 20);
-  if (!/^\d{10}$/.test(normalized)) {
-    throw new AdminDataError(400, "Phone number must contain exactly 10 digits.");
+  if (!/^(?:\d{10}|\+[1-9]\d{7,14})$/.test(normalized)) {
+    throw new AdminDataError(400, "Phone number must be 10 digits or international E.164 format.");
   }
   return normalized;
 }
@@ -213,6 +225,15 @@ function stringArray(label) {
   };
 }
 
+function channelArray(value) {
+  const allowed = ["in-app", "email", "web-push", "sms"];
+  if (!Array.isArray(value) || value.length === 0 || value.length > allowed.length ||
+      value.some((channel) => !allowed.includes(channel)) || new Set(value).size !== value.length) {
+    throw new AdminDataError(400, "Choose one or more valid notification channels.");
+  }
+  return value;
+}
+
 function validateRecord(resource, data, { partial = false } = {}) {
   const fields = recordFields[resource];
   if (!fields || data === null || Array.isArray(data) || typeof data !== "object") {
@@ -228,6 +249,11 @@ function validateRecord(resource, data, { partial = false } = {}) {
       throw new AdminDataError(400, `Field "${key}" is not allowed.`);
     }
     validated[key] = fields[key](value);
+  }
+  if (!partial && (resource === "users" || resource === "reporters")) {
+    validated.emailConsent ??= false;
+    validated.smsConsent ??= false;
+    validated.webPushConsent ??= false;
   }
   if (!partial) {
     for (const field of requiredFields[resource]) {
@@ -303,6 +329,7 @@ export function initializeAdminRecords(database) {
       created_at TEXT NOT NULL
     );
   `);
+  initializeNotificationDelivery(database);
 
   inTransaction(database, () => {
     const countForResource = database.prepare("SELECT COUNT(*) AS count FROM admin_records WHERE resource = ?");
@@ -322,6 +349,42 @@ export function initializeAdminRecords(database) {
     if (countForResource.get("settings").count === 0) {
       const now = new Date().toISOString();
       insertRecord.run("settings", 1, JSON.stringify(seedSettings), now, now);
+    }
+
+    const notifications = database.prepare(`
+      SELECT id, payload FROM admin_records WHERE resource = 'notifications'
+    `).all();
+    const updateNotification = database.prepare(`
+      UPDATE admin_records SET payload = ?, updated_at = ?
+      WHERE resource = 'notifications' AND id = ?
+    `);
+    for (const notification of notifications) {
+      const payload = JSON.parse(notification.payload);
+      if (!Array.isArray(payload.channels)) {
+        payload.channels = ["in-app"];
+        updateNotification.run(JSON.stringify(payload), new Date().toISOString(), notification.id);
+      }
+    }
+    const contactRecords = database.prepare(`
+      SELECT resource, id, payload FROM admin_records
+      WHERE resource IN ('users', 'reporters')
+    `).all();
+    const updateContact = database.prepare(`
+      UPDATE admin_records SET payload = ?, updated_at = ?
+      WHERE resource = ? AND id = ?
+    `);
+    for (const contact of contactRecords) {
+      const payload = JSON.parse(contact.payload);
+      let changed = false;
+      for (const field of ["emailConsent", "smsConsent", "webPushConsent"]) {
+        if (typeof payload[field] !== "boolean") {
+          payload[field] = false;
+          changed = true;
+        }
+      }
+      if (changed) {
+        updateContact.run(JSON.stringify(payload), new Date().toISOString(), contact.resource, contact.id);
+      }
     }
 
   });
@@ -434,7 +497,7 @@ function getAnalytics(database, period) {
   };
 }
 
-export function handleAdminRecords(database, request, response, admin) {
+export function handleAdminRecords(database, request, response, admin, notificationEnv = process.env) {
   const { pathname, searchParams } = new URL(request.url, "http://localhost");
   if (pathname === "/api/admin/settings") {
     if (request.method === "GET") {
@@ -484,6 +547,58 @@ export function handleAdminRecords(database, request, response, admin) {
       throw new AdminDataError(400, "Reporting period is invalid.");
     }
     sendJson(response, 200, getAnalytics(database, period));
+    return true;
+  }
+
+  if (pathname === "/api/admin/notifications/status") {
+    if (request.method !== "GET") throw new AdminDataError(405, "Method not allowed.");
+    sendJson(response, 200, getNotificationDeliveryStatus(notificationEnv));
+    return true;
+  }
+
+  const sendMatch = pathname.match(/^\/api\/admin\/notifications\/(\d+)\/send$/);
+  if (sendMatch) {
+    if (request.method !== "POST") throw new AdminDataError(405, "Method not allowed.");
+    if (request.body?.confirm !== true) {
+      throw new AdminDataError(400, "Confirm notification delivery before sending.");
+    }
+    const notificationId = Number(sendMatch[1]);
+    if (!Number.isSafeInteger(notificationId) || notificationId < 1) {
+      throw new AdminDataError(400, "Notification ID is invalid.");
+    }
+    const row = database.prepare(`
+      SELECT id, payload FROM admin_records WHERE resource = 'notifications' AND id = ?
+    `).get(notificationId);
+    if (!row) throw new AdminDataError(404, "Notification not found.");
+    const notification = { ...JSON.parse(row.payload), id: row.id };
+    if (notification.status !== "Ready" && notification.status !== "Failed" && notification.status !== "Partially Sent") {
+      throw new AdminDataError(409, "Only ready or previously failed notifications can be sent.");
+    }
+    return deliverNotification(database, notification, admin, notificationEnv)
+      .then((result) => {
+        const updatedRow = database.prepare(`
+          SELECT id, payload, created_at FROM admin_records WHERE resource = 'notifications' AND id = ?
+        `).get(notificationId);
+        sendJson(response, 200, { ...result, item: recordFromRow(updatedRow) });
+        return true;
+      });
+  }
+
+  const deliveryMatch = pathname.match(/^\/api\/admin\/notifications\/(\d+)\/deliveries$/);
+  if (deliveryMatch) {
+    if (request.method !== "GET") throw new AdminDataError(405, "Method not allowed.");
+    const notificationId = Number(deliveryMatch[1]);
+    const notificationExists = database.prepare(`
+      SELECT 1 AS has_record FROM admin_records WHERE resource = 'notifications' AND id = ?
+    `).get(notificationId);
+    if (!notificationExists) throw new AdminDataError(404, "Notification not found.");
+    const deliveries = database.prepare(`
+      SELECT channel, status, COUNT(*) AS count, MAX(created_at) AS latest
+      FROM notification_deliveries
+      WHERE notification_id = ?
+      GROUP BY channel, status
+    `).all(notificationId);
+    sendJson(response, 200, { deliveries });
     return true;
   }
 

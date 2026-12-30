@@ -23,7 +23,15 @@ export default function UserManagement() {
   const [editingUser, setEditingUser] = useState(null);
   const [formMessage, setFormMessage] = useState("");
 
-  const emptyForm = { name: "", email: "", phone: "", location: "" };
+  const emptyForm = {
+    name: "",
+    email: "",
+    phone: "",
+    location: "",
+    emailConsent: false,
+    smsConsent: false,
+    webPushConsent: false,
+  };
   const [formData, setFormData] = useState(emptyForm);
 
   const activeCount = users.filter((u) => u.status === "Active").length;
@@ -53,6 +61,9 @@ export default function UserManagement() {
       email: user.email,
       phone: user.phone,
       location: user.location,
+      emailConsent: user.emailConsent === true,
+      smsConsent: user.smsConsent === true,
+      webPushConsent: user.webPushConsent === true,
     });
     setFormMessage("");
     setShowForm(true);
@@ -61,7 +72,7 @@ export default function UserManagement() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (Object.values(formData).some((value) => !value.trim())) {
+    if ([formData.name, formData.email, formData.phone, formData.location].some((value) => !value.trim())) {
       setFormMessage("Please fill in all fields.");
       return;
     }
@@ -72,7 +83,7 @@ export default function UserManagement() {
     }
 
     if (!isValidPhone(formData.phone)) {
-      setFormMessage("Phone number must contain exactly 10 digits.");
+      setFormMessage("Enter a 10-digit phone number or international E.164 number.");
       return;
     }
 
@@ -231,18 +242,24 @@ export default function UserManagement() {
                   <label>{label}</label>
                   <input
                     type="text"
-                    maxLength={field === "phone" ? 10 : undefined}
+                    maxLength={field === "phone" ? 16 : undefined}
                     placeholder={placeholder}
                     value={formData[field]}
                     onChange={(e) => setFormData({
                       ...formData,
                       [field]: field === "phone"
-                        ? e.target.value.replace(/\D/g, "")
+                        ? e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "")
                         : e.target.value,
                     })}
                   />
                 </div>
               ))}
+              <fieldset className="notification-consent-fields">
+                <legend>Optional delivery consent</legend>
+                <label><input type="checkbox" checked={formData.emailConsent} onChange={(event) => setFormData({ ...formData, emailConsent: event.target.checked })} /> Email notifications</label>
+                <label><input type="checkbox" checked={formData.smsConsent} onChange={(event) => setFormData({ ...formData, smsConsent: event.target.checked })} /> SMS notifications</label>
+                <small>Only record consent you have verified. Email/SMS delivery will not be sent without it.</small>
+              </fieldset>
               {formMessage && <p className="user-form-error">{formMessage}</p>}
               <div className="user-modal-actions">
                 <button type="button" className="cancel-user-button" onClick={() => setShowForm(false)}>Cancel</button>
