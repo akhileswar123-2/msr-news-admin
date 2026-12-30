@@ -22,6 +22,8 @@ Open the Vite URL shown in the second terminal. Vite proxies `/api` requests to 
 
 The API stores admins, sessions, admin records, settings, and audit events in `data/msr-admin.sqlite`. That file is ignored by Git. On a fresh local database, the first signup creates the Super Admin. Further signups require an `ADMIN_SIGNUP_KEY` configured in `.env`; copy `.env.example` as a starting point and choose a long, unique value.
 
+If authentication shows an API-unavailable message or the browser reports a 502, keep `npm run dev:api` running in its own terminal and verify `http://127.0.0.1:3001/api/health` returns `{"ok":true}`.
+
 On startup, the API adds its tables without deleting existing accounts or data. It inserts sample records only into empty collections. Replace those sample records with real data before using the app operationally.
 
 Login sessions use HttpOnly, SameSite=Lax cookies. Passwords are salted and hashed with Node.js `scrypt`. Login is rate-limited. Email-based password reset and social login remain unconfigured because this project has no email delivery or OAuth provider.

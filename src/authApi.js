@@ -11,6 +11,14 @@ async function request(path, { method = "GET", body } = {}) {
     throw new Error("Cannot reach the authentication backend. Start it with npm run dev:api.");
   }
 
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    if (response.status >= 500) {
+      throw new Error("The authentication API is unavailable. Start it with npm run dev:api and check its terminal output.");
+    }
+    throw new Error(`The authentication backend returned an unexpected response (HTTP ${response.status}).`);
+  }
+
   let result;
   try {
     result = await response.json();
