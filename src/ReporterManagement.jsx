@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { initialReporters, isValidEmail, isValidPhone } from './adminData.js';
+import AdminDataStatus from './AdminDataStatus.jsx';
+import { isValidEmail, isValidPhone } from './adminData.js';
+import useAdminCollection from './useAdminCollection.js';
 import './UserManagement.css';
 import './ReporterManagement.css';
 
 // REPORTER MANAGEMENT
 export default function ReporterManagement() {
-  const [reporters, setReporters] = useState(initialReporters);
+  const { items: reporters, loading, error, create, update, remove } = useAdminCollection("reporters");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
@@ -50,7 +52,7 @@ export default function ReporterManagement() {
     setShowForm(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.name.trim() || !formData.email.trim() ||
@@ -67,33 +69,37 @@ export default function ReporterManagement() {
       return;
     }
 
-    if (editingReporter) {
-      setReporters((previous) => previous.map((r) =>
-        r.id === editingReporter.id ? { ...r, ...formData } : r
-      ));
-    } else {
-      setReporters((previous) => [
-        { id: Date.now(), ...formData, status: "Pending" },
-        ...previous,
-      ]);
+    try {
+      if (editingReporter) {
+        await update(editingReporter.id, formData);
+      } else {
+        await create({ ...formData, status: "Pending" });
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
     setShowForm(false);
     setFormData(emptyForm);
   };
 
-  const updateStatus = (id, status) => {
-    setReporters((previous) => previous.map((r) =>
-      r.id === id ? { ...r, status } : r
-    ));
-    setViewReporter((previous) =>
-      previous?.id === id ? { ...previous, status } : previous
-    );
+  const updateStatus = async (id, status) => {
+    try {
+      const updated = await update(id, { status });
+      setViewReporter((previous) => previous?.id === id ? updated : previous);
+    } catch {
+      // The collection error is rendered above the table.
+    }
   };
 
-  const deleteReporter = (id) => {
+  const deleteReporter = async (id) => {
     if (window.confirm("Are you sure you want to delete this reporter?")) {
-      setReporters((previous) => previous.filter((r) => r.id !== id));
-      setViewReporter(null);
+      try {
+        await remove(id);
+        setViewReporter((previous) => previous?.id === id ? null : previous);
+      } catch {
+        // The collection error is rendered above the table.
+      }
     }
   };
 
@@ -107,6 +113,7 @@ export default function ReporterManagement() {
         </div>
         <button className="add-user-button" onClick={openAddForm}><span aria-hidden="true">＋</span> Add New</button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="user-stats-grid">
         <article className="user-stat-card"><p>Total Records</p><h2>{reporters.length}</h2></article>

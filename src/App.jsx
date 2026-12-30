@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Analytics from "./Analytics.jsx";
+import AdminDataStatus from "./AdminDataStatus.jsx";
 import AuditLog from "./AuditLog.jsx";
 import BreakingNews from "./BreakingNews.jsx";
 import CategoryManagement from "./CategoryManagement.jsx";
@@ -16,7 +17,8 @@ import Notifications from "./Notifications.jsx";
 import ReporterManagement from "./ReporterManagement.jsx";
 import Settings from "./Settings.jsx";
 import UserManagement from "./UserManagement.jsx";
-import { initialSubmissions } from "./adminData.js";
+import { getCurrentAdmin, logoutAdmin } from "./authApi.js";
+import useAdminCollection from "./useAdminCollection.js";
 import "./App.css";
 
 // SIDEBAR MENU
@@ -60,24 +62,49 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
   const [adminProfile, setAdminProfile] = useState({
     name: "Administrator",
     email: "",
     role: "Super Admin",
   });
-  const [submissions, setSubmissions] = useState(initialSubmissions);
+  const {
+    items: submissions,
+    update: updateSubmission,
+    loading: submissionsLoading,
+    error: submissionsError,
+    reset: resetSubmissions,
+  } = useAdminCollection("submissions", { enabled: isLoggedIn });
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
   const currentPath = location.pathname.replace(/\/+$/, "") || "/";
   const activeMenu = menuItems.find((item) => getMenuRoute(item.name) === currentPath)?.name ?? "Dashboard";
   const navigateToMenu = (name) => navigate(getMenuRoute(name));
-  const updateSubmission = (id, updates) => {
-    setSubmissions((current) =>
-      current.map((submission) =>
-        submission.id === id ? { ...submission, ...updates } : submission
-      )
-    );
-  };
+
+  useEffect(() => {
+    let isMounted = true;
+    getCurrentAdmin()
+      .then((profile) => {
+        if (!isMounted || !profile) return;
+        setAdminProfile({
+          name: profile.name?.trim() || "Administrator",
+          email: profile.email?.trim() || "",
+          role: profile.role?.trim() || "Admin",
+        });
+        setIsLoggedIn(true);
+      })
+      .catch((error) => {
+        if (isMounted) setAuthError(error.message);
+      })
+      .finally(() => {
+        if (isMounted) setIsAuthLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isProfileMenuOpen) return undefined;
@@ -103,21 +130,35 @@ function App() {
     setAdminProfile({
       name: profile.name?.trim() || "Administrator",
       email: profile.email?.trim() || "",
-      role: "Super Admin",
+      role: profile.role?.trim() || "Admin",
     });
     setIsLoggedIn(true);
+    setAuthError("");
     if (currentPath === "/" || currentPath === "/admin-login") {
       navigate(getMenuRoute("Dashboard"), { replace: true });
     }
   };
 
-  const handleLogout = () => {
-    setIsLoggedIn(false);
-    navigate("/admin-login", { replace: true });
+  const handleLogout = async () => {
+    try {
+      await logoutAdmin();
+      resetSubmissions();
+      setIsLoggedIn(false);
+      setAdminProfile({ name: "Administrator", email: "", role: "Super Admin" });
+      setAuthError("");
+      navigate("/admin-login", { replace: true });
+    } catch (error) {
+      setAuthError(error.message);
+      setIsProfileMenuOpen(false);
+    }
   };
 
+  if (isAuthLoading) {
+    return <div role="status">Checking admin session...</div>;
+  }
+
   if (!isLoggedIn) {
-    return <LoginPage onLogin={handleLogin} />;
+    return <LoginPage onLogin={handleLogin} initialMessage={authError} />;
   }
 
   return (
@@ -195,8 +236,13 @@ function App() {
           </div>
         </header>
 
+        {authError && <p className="login-message" role="alert">{authError}</p>}
+        {activeMenu === "News Queue" && (
+          <AdminDataStatus loading={submissionsLoading} error={submissionsError} />
+        )}
+
         {activeMenu === "Dashboard" ? (
-          <Dashboard adminName={adminProfile.name} onNavigate={navigateToMenu} menuItems={menuItems} submissions={submissions} />
+          <Dashboard adminName={adminProfile.name} onNavigate={navigateToMenu} menuItems={menuItems} submissions={submissions} submissionsLoading={submissionsLoading} submissionsError={submissionsError} />
         ) : activeMenu === "User Management" ? (
           <UserManagement />
         ) : activeMenu === "Reporter Management" ? (

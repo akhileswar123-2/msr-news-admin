@@ -252,6 +252,17 @@
   color: #c97712;
 }
 
+.notification-status.ready {
+  background: #eefbf2;
+  color: #128b45;
+}
+
+.notifications-delivery-note {
+  margin: 16px 0 0;
+  color: #697990;
+  font-size: 12px;
+}
+
 .notification-actions {
   display: flex;
   justify-content: flex-end;

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import { getAdminSettings, saveAdminSettings } from "./adminApi.js";
 import "./Settings.css";
-
-const settingsStorageKey = "msr-admin-settings";
 
 const defaultSettings = {
   platformName: "MSR NEWS",
@@ -12,62 +12,40 @@ const defaultSettings = {
   editorApprovalRequired: true,
 };
 
-const isSettingsRecord = (value) =>
-  value !== null &&
-  typeof value === "object" &&
-  typeof value.platformName === "string" &&
-  typeof value.defaultLocation === "string" &&
-  typeof value.timezone === "string" &&
-  typeof value.emailNotifications === "boolean" &&
-  typeof value.breakingNewsAlerts === "boolean" &&
-  typeof value.editorApprovalRequired === "boolean";
-
-const getInitialSettings = () => {
-  try {
-    const savedValue = window.localStorage.getItem(settingsStorageKey);
-    if (!savedValue) {
-      return {
-        settings: { ...defaultSettings },
-        savedSettings: { ...defaultSettings },
-        message: "",
-      };
-    }
-
-    const parsedValue = JSON.parse(savedValue);
-    if (!isSettingsRecord(parsedValue)) {
-      return {
-        settings: { ...defaultSettings },
-        savedSettings: { ...defaultSettings },
-        message: "Saved preferences have an invalid format. Update them and save again.",
-      };
-    }
-
-    return {
-      settings: parsedValue,
-      savedSettings: parsedValue,
-      message: "",
-    };
-  } catch {
-    return {
-      settings: { ...defaultSettings },
-      savedSettings: { ...defaultSettings },
-      message: "Could not read saved preferences from this browser.",
-    };
-  }
-};
-
 function Settings() {
-  const [initialSettings] = useState(getInitialSettings);
-  const [settings, setSettings] = useState(initialSettings.settings);
-  const [savedSettings, setSavedSettings] = useState(initialSettings.savedSettings);
-  const [message, setMessage] = useState(initialSettings.message);
+  const [settings, setSettings] = useState(defaultSettings);
+  const [savedSettings, setSavedSettings] = useState(defaultSettings);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getAdminSettings()
+      .then((saved) => {
+        if (!active) return;
+        setSettings(saved);
+        setSavedSettings(saved);
+        setLoaded(true);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateSetting = (key, value) => {
     setSettings((current) => ({ ...current, [key]: value }));
     setMessage("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!settings.platformName.trim() || !settings.defaultLocation.trim()) {
       setMessage("Enter a platform name and default location.");
@@ -81,12 +59,14 @@ function Settings() {
     };
 
     try {
-      window.localStorage.setItem(settingsStorageKey, JSON.stringify(updatedSettings));
-      setSettings(updatedSettings);
-      setSavedSettings(updatedSettings);
-      setMessage("Settings saved in this browser.");
-    } catch {
-      setMessage("Unable to save settings in this browser. Check browser storage permissions.");
+      const saved = await saveAdminSettings(updatedSettings);
+      setSettings(saved);
+      setSavedSettings(saved);
+      setError("");
+      setMessage("Settings saved to the database.");
+    } catch (requestError) {
+      setError(requestError.message);
+      setMessage(requestError.message);
     }
   };
 
@@ -104,6 +84,7 @@ function Settings() {
           <p>Manage platform preferences and editorial defaults.</p>
         </div>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <form className="settings-form" onSubmit={handleSubmit}>
         <section className="settings-section">
@@ -168,7 +149,7 @@ function Settings() {
           </div>
           <div className="settings-actions">
             <button type="button" className="settings-reset" onClick={resetChanges}>Reset Changes</button>
-            <button type="submit" className="settings-save">Save Settings</button>
+            <button type="submit" className="settings-save" disabled={!loaded}>Save Settings</button>
           </div>
         </div>
       </form>

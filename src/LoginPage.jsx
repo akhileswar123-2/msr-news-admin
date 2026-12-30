@@ -1,18 +1,21 @@
 import { useState } from "react";
+import { loginAdmin, signupAdmin } from "./authApi.js";
 import "./LoginPage.css";
 
-function LoginPage({ onLogin }) {
+function LoginPage({ onLogin, initialMessage = "" }) {
   const [authMode, setAuthMode] = useState("signin");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [signupCode, setSignupCode] = useState("");
   const [resetUserId, setResetUserId] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [resetMessage, setResetMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
     if (!userId.trim() || !password.trim()) {
       setMessage("Please enter your email address and password.");
@@ -20,10 +23,18 @@ function LoginPage({ onLogin }) {
     }
 
     setMessage("");
-    onLogin({ email: userId.trim() });
+    setIsSubmitting(true);
+    try {
+      const profile = await loginAdmin({ email: userId.trim(), password });
+      onLogin(profile);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSignup = (event) => {
+  const handleSignup = async (event) => {
     event.preventDefault();
     if (!fullName.trim() || !userId.trim() || !password.trim() || !confirmPassword.trim()) {
       setMessage("Please complete all fields.");
@@ -35,7 +46,20 @@ function LoginPage({ onLogin }) {
     }
 
     setMessage("");
-    onLogin({ name: fullName.trim(), email: userId.trim() });
+    setIsSubmitting(true);
+    try {
+      const profile = await signupAdmin({
+        name: fullName.trim(),
+        email: userId.trim(),
+        password,
+        signupCode: signupCode.trim(),
+      });
+      onLogin(profile);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const changeAuthMode = (mode) => {
@@ -140,6 +164,18 @@ function LoginPage({ onLogin }) {
                     required
                   />
                 )}
+                {authMode === "signup" && (
+                  <input
+                    className="login-input"
+                    id="signupCode"
+                    type="password"
+                    autoComplete="off"
+                    aria-label="Admin signup code"
+                    placeholder="Admin Signup Code (if required)"
+                    value={signupCode}
+                    onChange={(event) => setSignupCode(event.target.value)}
+                  />
+                )}
                 {authMode === "signin" && (
                   <div className="login-form-actions">
                     <button type="button" className="forgot-button" onClick={() => { setShowForgotPassword(true); setResetMessage(""); }}>
@@ -148,8 +184,8 @@ function LoginPage({ onLogin }) {
                   </div>
                 )}
                 {message && <div className="login-message" role="alert">{message}</div>}
-                <button type="submit" className="login-button">
-                  {authMode === "signin" ? "Log In" : "Sign Up"}
+                <button type="submit" className="login-button" disabled={isSubmitting}>
+                  {isSubmitting ? "Please wait..." : authMode === "signin" ? "Log In" : "Sign Up"}
                 </button>
               </form>
             </>

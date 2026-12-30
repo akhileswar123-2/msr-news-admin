@@ -1,16 +1,12 @@
 import { useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import useAdminCollection from "./useAdminCollection.js";
 import "./Notifications.css";
-
-const initialNotifications = [
-  { id: 1, title: "Heavy rainfall warning in Hyderabad", message: "Stay informed about local weather updates.", audience: "All Users", status: "Sent", time: "Today, 9:20 AM" },
-  { id: 2, title: "New local news stories are available", message: "Read the latest updates from your area.", audience: "All Users", status: "Sent", time: "Today, 8:05 AM" },
-  { id: 3, title: "Weekly reporter briefing", message: "Review this week's editorial announcements.", audience: "Reporters", status: "Scheduled", time: "Tomorrow, 9:00 AM" },
-];
 
 const emptyNotification = { title: "", message: "", audience: "All Users", status: "Draft" };
 
 function Notifications() {
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const { items: notifications, loading, error, create, update, remove } = useAdminCollection("notifications");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
@@ -25,8 +21,7 @@ function Notifications() {
     return matchesSearch && (filter === "All" || notification.status === filter);
   });
 
-  const sentCount = notifications.filter((item) => item.status === "Sent").length;
-  const scheduledCount = notifications.filter((item) => item.status === "Scheduled").length;
+  const readyCount = notifications.filter((item) => item.status === "Ready").length;
   const draftCount = notifications.filter((item) => item.status === "Draft").length;
 
   const openNewForm = () => {
@@ -48,7 +43,7 @@ function Notifications() {
     setShowForm(true);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const title = formData.title.trim();
     const message = formData.message.trim();
@@ -57,29 +52,30 @@ function Notifications() {
       return;
     }
 
-    const time = formData.status === "Sent" ? "Just now" : "Not sent";
+    const time = formData.status === "Ready" ? "Ready for delivery" : "Draft";
     const updatedNotification = { ...formData, title, message, time };
-    if (editingId === null) {
-      setNotifications((current) => [{ id: Date.now(), ...updatedNotification }, ...current]);
-    } else {
-      setNotifications((current) =>
-        current.map((item) => item.id === editingId ? { ...item, ...updatedNotification } : item)
-      );
+    try {
+      if (editingId === null) {
+        await create(updatedNotification);
+      } else {
+        await update(editingId, updatedNotification);
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
     setShowForm(false);
     setFormData(emptyNotification);
     setFormMessage("");
   };
 
-  const sendNotification = (id) => {
-    setNotifications((current) => current.map((item) =>
-      item.id === id ? { ...item, status: "Sent", time: "Just now" } : item
-    ));
-  };
-
-  const deleteNotification = (id) => {
+  const deleteNotification = async (id) => {
     if (window.confirm("Are you sure you want to delete this notification?")) {
-      setNotifications((current) => current.filter((item) => item.id !== id));
+      try {
+        await remove(id);
+      } catch {
+        // The collection error is rendered above the records.
+      }
     }
   };
 
@@ -93,24 +89,25 @@ function Notifications() {
         </div>
         <button className="notifications-add" onClick={openNewForm}>＋ Create Notification</button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="notifications-stats">
         <article><p>Total Notifications</p><h2>{notifications.length}</h2></article>
-        <article className="sent"><p>Sent</p><h2>{sentCount}</h2></article>
-        <article className="scheduled"><p>Scheduled</p><h2>{scheduledCount}</h2></article>
+        <article className="scheduled"><p>Ready for Delivery</p><h2>{readyCount}</h2></article>
         <article className="draft"><p>Drafts</p><h2>{draftCount}</h2></article>
+        <article><p>Delivery</p><h2>Not configured</h2></article>
       </div>
 
       <section className="notifications-records">
         <div className="notifications-toolbar">
-          <div><h2>Notification History</h2><p>Search and manage messages sent from the administration panel.</p></div>
+          <div><h2>Saved Notifications</h2><p>Prepare messages and track delivery readiness.</p></div>
           <div className="notifications-filters">
             <label className="notifications-search">
               <span aria-hidden="true">⌕</span>
               <input aria-label="Search notifications" placeholder="Search notifications..." value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
             <select aria-label="Filter notifications by status" value={filter} onChange={(event) => setFilter(event.target.value)}>
-              <option>All</option><option>Sent</option><option>Scheduled</option><option>Draft</option>
+              <option>All</option><option>Ready</option><option>Draft</option>
             </select>
           </div>
         </div>
@@ -127,9 +124,6 @@ function Notifications() {
                   <td>{notification.time}</td>
                   <td>
                     <div className="notification-actions">
-                      {notification.status !== "Sent" && (
-                        <button className="send" aria-label={`Send ${notification.title}`} title="Send now" onClick={() => sendNotification(notification.id)}>➤</button>
-                      )}
                       <button className="edit" aria-label={`Edit ${notification.title}`} title="Edit notification" onClick={() => openEditForm(notification)}>
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20h9" /><path d="m16.5 3.5 4 4L9 19l-5 1 1-5L16.5 3.5Z" /></svg>
                       </button>
@@ -144,6 +138,7 @@ function Notifications() {
           </table>
         </div>
       </section>
+      <p className="notifications-delivery-note">Messages are saved in SQLite. Email, push, and SMS delivery is not configured.</p>
 
       {showForm && (
         <div className="notifications-modal-overlay">
@@ -171,7 +166,7 @@ function Notifications() {
                 <label className="notification-field">
                   <span>Status</span>
                   <select value={formData.status} onChange={(event) => setFormData({ ...formData, status: event.target.value })}>
-                    <option>Draft</option><option>Scheduled</option><option>Sent</option>
+                    <option>Draft</option><option>Ready</option>
                   </select>
                 </label>
               </div>

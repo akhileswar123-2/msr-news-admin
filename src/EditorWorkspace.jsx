@@ -1,15 +1,12 @@
 import { useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import useAdminCollection from "./useAdminCollection.js";
 import "./EditorWorkspace.css";
-
-const initialArticles = [
-  { id: 1, title: "City development updates", editor: "Admin Editor", status: "In Review" },
-  { id: 2, title: "State schools to receive new science labs", editor: "Admin Editor", status: "Pending" },
-];
 
 const emptyArticle = { title: "", editor: "", status: "In Review" };
 
 function EditorWorkspace() {
-  const [articles, setArticles] = useState(initialArticles);
+  const { items: articles, loading, error, create, update, remove } = useAdminCollection("articles");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -45,21 +42,22 @@ function EditorWorkspace() {
     setShowForm(true);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!formData.title.trim() || !formData.editor.trim()) {
       setFormMessage("Enter an article title and assigned editor.");
       return;
     }
 
-    if (editingId === null) {
-      setArticles((current) => [{ id: Date.now(), ...formData }, ...current]);
-    } else {
-      setArticles((current) =>
-        current.map((article) =>
-          article.id === editingId ? { ...article, ...formData } : article
-        )
-      );
+    try {
+      if (editingId === null) {
+        await create(formData);
+      } else {
+        await update(editingId, formData);
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
 
     setShowForm(false);
@@ -67,15 +65,21 @@ function EditorWorkspace() {
     setFormMessage("");
   };
 
-  const updateStatus = (id, status) => {
-    setArticles((current) =>
-      current.map((article) => article.id === id ? { ...article, status } : article)
-    );
+  const updateStatus = async (id, status) => {
+    try {
+      await update(id, { status });
+    } catch {
+      // The collection error is rendered above the records.
+    }
   };
 
-  const deleteArticle = (id) => {
+  const deleteArticle = async (id) => {
     if (window.confirm("Are you sure you want to delete this article?")) {
-      setArticles((current) => current.filter((article) => article.id !== id));
+      try {
+        await remove(id);
+      } catch {
+        // The collection error is rendered above the records.
+      }
     }
   };
 
@@ -85,12 +89,13 @@ function EditorWorkspace() {
         <div>
           <div className="editor-workspace-breadcrumb">Administration / Editor Workspace</div>
           <h1>Editor Workspace</h1>
-          <p>Review and edit news content before publishing.</p>
+          <p>Review saved news content. Public-site publishing is not configured.</p>
         </div>
         <button className="editor-add-button" onClick={openNewArticleForm}>
           <span aria-hidden="true">＋</span> Add New
         </button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="editor-stats">
         <article className="editor-stat-card">

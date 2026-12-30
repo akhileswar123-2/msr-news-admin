@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import "./Dashboard.css";
-import { dashboardCoverage, dashboardTopNews, initialKYCRecords, initialUsers } from "./adminData.js";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import { getAuditEvents } from "./adminApi.js";
+import useAdminCollection from "./useAdminCollection.js";
 
 const modules = [
   { name: "User Management", description: "Manage registered users", color: "blue" },
@@ -15,12 +18,50 @@ const modules = [
   { name: "Audit Log", description: "Track admin activities", color: "blue" },
 ];
 
-function Dashboard({ adminName, onNavigate, menuItems, submissions }) {
+function Dashboard({ adminName, onNavigate, menuItems, submissions, submissionsLoading, submissionsError }) {
+  const { items: users, loading: usersLoading, error: usersError } = useAdminCollection("users");
+  const { items: kycRecords, loading: kycLoading, error: kycError } = useAdminCollection("kyc");
+  const { items: reporters, loading: reportersLoading, error: reportersError } = useAdminCollection("reporters");
+  const { items: locations, loading: locationsLoading, error: locationsError } = useAdminCollection("locations");
+  const [today] = useState(() => new Date().toDateString());
+  const [auditEvents, setAuditEvents] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(true);
+  const [auditError, setAuditError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getAuditEvents()
+      .then((events) => {
+        if (active) setAuditEvents(events);
+      })
+      .catch((requestError) => {
+        if (active) setAuditError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setAuditLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const pendingStatuses = ["Submitted", "Under Review", "Requires Correction", "Approved"];
+  const publishedSubmissions = submissions.filter((submission) => submission.status === "Published");
+  const coverage = locations.map((location) => {
+    const reporterCount = reporters.filter((reporter) =>
+      reporter.location.toLowerCase() === location.name.toLowerCase()
+    ).length;
+    return {
+      location: location.name,
+      type: location.type,
+      reporters: reporterCount,
+      status: reporterCount ? "Covered" : "Coverage gap",
+    };
+  });
   const stats = [
     {
       label: "Today's Submissions",
-      value: submissions.filter((submission) => submission.submittedAt.startsWith("Today")).length,
+      value: submissions.filter((submission) => new Date(submission.createdAt).toDateString() === today).length,
       note: "Articles received today",
       icon: "▤",
       color: "blue",
@@ -34,14 +75,14 @@ function Dashboard({ adminName, onNavigate, menuItems, submissions }) {
     },
     {
       label: "Active Users",
-      value: initialUsers.filter((user) => user.status === "Active").length,
+      value: users.filter((user) => user.status === "Active").length,
       note: "Registered reader accounts",
       icon: "♙",
       color: "green",
     },
     {
       label: "Pending KYC",
-      value: initialKYCRecords.filter((record) => record.status === "Pending").length,
+      value: kycRecords.filter((record) => record.status === "Pending").length,
       note: "Reporter verification requests",
       icon: "⛨",
       color: "red",
@@ -50,6 +91,10 @@ function Dashboard({ adminName, onNavigate, menuItems, submissions }) {
 
   return (
     <div className="dashboard-content">
+      <AdminDataStatus
+        loading={submissionsLoading || usersLoading || kycLoading || reportersLoading || locationsLoading || auditLoading}
+        error={submissionsError || usersError || kycError || reportersError || locationsError || auditError}
+      />
       <div className="dashboard-welcome">
         <div className="welcome-copy">
           <span className="welcome-badge">ADMIN DASHBOARD</span>
@@ -134,32 +179,32 @@ function Dashboard({ adminName, onNavigate, menuItems, submissions }) {
       <div className="dashboard-insights-grid">
         <section className="dashboard-panel insight-panel">
           <div className="panel-heading">
-            <div><h3>Top News</h3><p>Most-read stories in the demo dataset</p></div>
-            <span className="insight-period">Today</span>
+            <div><h3>Recently Published</h3><p>Published stories from the news queue</p></div>
+            <button type="button" onClick={() => onNavigate("News Queue")}>View All</button>
           </div>
           <ol className="top-news-list">
-            {dashboardTopNews.map((news, index) => (
+            {publishedSubmissions.slice(0, 3).map((news, index) => (
               <li key={news.id}>
                 <span className="top-news-rank">{index + 1}</span>
                 <div><strong>{news.title}</strong><small>{news.location}</small></div>
-                <span className="top-news-views">{news.views.toLocaleString()} views</span>
               </li>
             ))}
+            {publishedSubmissions.length === 0 && <li><div><strong>No published stories yet</strong></div></li>}
           </ol>
         </section>
 
         <section className="dashboard-panel insight-panel">
           <div className="panel-heading">
-            <div><h3>Mandal Coverage</h3><p>Reporter coverage and gaps to address</p></div>
+            <div><h3>Location Coverage</h3><p>Active locations and registered reporters</p></div>
             <button type="button" onClick={() => onNavigate("Location Management")}>Manage</button>
           </div>
           <div className="coverage-table-wrapper">
             <table className="coverage-table">
-              <thead><tr><th>MANDAL</th><th>DISTRICT</th><th>REPORTERS</th><th>COVERAGE</th></tr></thead>
-              <tbody>{dashboardCoverage.map((area) => (
-                <tr key={area.mandal}>
-                  <td>{area.mandal}</td>
-                  <td>{area.district}</td>
+              <thead><tr><th>LOCATION</th><th>TYPE</th><th>REPORTERS</th><th>COVERAGE</th></tr></thead>
+              <tbody>{coverage.slice(0, 5).map((area) => (
+                <tr key={area.location}>
+                  <td>{area.location}</td>
+                  <td>{area.type}</td>
                   <td>{area.reporters}</td>
                   <td><span className={`coverage-status ${area.status === "Covered" ? "covered" : "gap"}`}>{area.status}</span></td>
                 </tr>
@@ -171,21 +216,16 @@ function Dashboard({ adminName, onNavigate, menuItems, submissions }) {
 
       <section className="dashboard-panel activity-panel">
         <div className="panel-heading">
-          <div><h3>Recent Activity</h3><p>Latest updates across the platform</p></div>
+          <div><h3>Recent Activity</h3><p>Latest recorded administration actions</p></div>
           <span className="activity-clock" aria-hidden="true">◷</span>
         </div>
-        <div className="activity-item">
-          <span className="activity-icon blue">♙</span>
-          <div><strong>New reporter registration</strong><p>A new reporter submitted an application.</p><small>5 minutes ago</small></div>
-        </div>
-        <div className="activity-item">
-          <span className="activity-icon red">▤</span>
-          <div><strong>News article submitted</strong><p>A new article entered the news queue.</p><small>20 minutes ago</small></div>
-        </div>
-        <div className="activity-item">
-          <span className="activity-icon orange">⛨</span>
-          <div><strong>KYC verification pending</strong><p>A reporter uploaded identity documents.</p><small>45 minutes ago</small></div>
-        </div>
+        {auditEvents.slice(0, 3).map((event) => (
+          <div className="activity-item" key={event.id}>
+            <span className="activity-icon blue">▤</span>
+            <div><strong>{event.action}</strong><p>{event.module} · {event.actor}</p><small>{event.time}</small></div>
+          </div>
+        ))}
+        {auditEvents.length === 0 && !auditLoading && <p>No recorded activity yet.</p>}
         <div className="platform-activity">
           <strong>↗ &nbsp; Platform Activity</strong>
           <p>Monitor news submissions, reporter registrations and platform activities from your administration panel.</p>

@@ -1,18 +1,12 @@
 import { useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import useAdminCollection from "./useAdminCollection.js";
 import "./LocationManagement.css";
-
-const initialLocations = [
-  { id: 1, name: "Hyderabad", type: "City", status: "Active" },
-  { id: 2, name: "Vijayawada", type: "City", status: "Active" },
-  { id: 3, name: "Guntur", type: "District", status: "Active" },
-  { id: 4, name: "Warangal", type: "District", status: "Active" },
-  { id: 5, name: "Telangana", type: "State", status: "Active" },
-];
 
 const emptyLocation = { name: "", type: "City", status: "Active" };
 
 function LocationManagement() {
-  const [locations, setLocations] = useState(initialLocations);
+  const { items: locations, loading, error, create, update, remove } = useAdminCollection("locations");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
@@ -42,7 +36,7 @@ function LocationManagement() {
     setShowForm(true);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const name = formData.name.trim();
     if (!name) {
@@ -58,28 +52,35 @@ function LocationManagement() {
     }
 
     const updatedLocation = { ...formData, name };
-    if (editingId === null) {
-      setLocations((current) => [{ id: Date.now(), ...updatedLocation }, ...current]);
-    } else {
-      setLocations((current) =>
-        current.map((location) => location.id === editingId ? { ...location, ...updatedLocation } : location)
-      );
+    try {
+      if (editingId === null) {
+        await create(updatedLocation);
+      } else {
+        await update(editingId, updatedLocation);
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
     setShowForm(false);
     setFormData(emptyLocation);
   };
 
-  const toggleStatus = (id) => {
-    setLocations((current) => current.map((location) =>
-      location.id === id
-        ? { ...location, status: location.status === "Active" ? "Inactive" : "Active" }
-        : location
-    ));
+  const toggleStatus = async (location) => {
+    try {
+      await update(location.id, { status: location.status === "Active" ? "Inactive" : "Active" });
+    } catch {
+      // The collection error is rendered above the records.
+    }
   };
 
-  const deleteLocation = (id) => {
+  const deleteLocation = async (id) => {
     if (window.confirm("Are you sure you want to delete this location?")) {
-      setLocations((current) => current.filter((location) => location.id !== id));
+      try {
+        await remove(id);
+      } catch {
+        // The collection error is rendered above the records.
+      }
     }
   };
 
@@ -93,6 +94,7 @@ function LocationManagement() {
         </div>
         <button className="location-add-button" onClick={openNewForm}>＋ Add Location</button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="location-stats">
         <article><p>Total Locations</p><h2>{locations.length}</h2></article>
@@ -125,7 +127,7 @@ function LocationManagement() {
                   <td><span className={`location-status ${location.status.toLowerCase()}`}>{location.status}</span></td>
                   <td>
                     <div className="location-actions">
-                      <button className={location.status === "Active" ? "deactivate" : "activate"} aria-label={`${location.status === "Active" ? "Deactivate" : "Activate"} ${location.name}`} onClick={() => toggleStatus(location.id)}>
+                      <button className={location.status === "Active" ? "deactivate" : "activate"} aria-label={`${location.status === "Active" ? "Deactivate" : "Activate"} ${location.name}`} onClick={() => toggleStatus(location)}>
                         {location.status === "Active" ? "Ⅱ" : "▶"}
                       </button>
                       <button className="edit" aria-label={`Edit ${location.name}`} onClick={() => openEditForm(location)}>

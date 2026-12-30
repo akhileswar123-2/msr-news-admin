@@ -1,21 +1,22 @@
 import { useState } from 'react';
-import { initialKYCRecords } from './adminData.js';
+import AdminDataStatus from './AdminDataStatus.jsx';
+import useAdminCollection from './useAdminCollection.js';
 import './KYCVerification.css';
 
 // KYC VERIFICATION MODULE
 export default function KYCVerification() {
-  const [records, setRecords] = useState(initialKYCRecords);
+  const { items: records, loading, error, update } = useAdminCollection("kyc");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState(null);
 
-  const updateStatus = (id, status) => {
-    setRecords((previous) =>
-      previous.map((record) =>
-        record.id === id ? { ...record, status } : record
-      )
-    );
-    setSelected(null);
+  const updateStatus = async (id, status) => {
+    try {
+      await update(id, { status });
+      setSelected(null);
+    } catch {
+      // The collection error is rendered above the records.
+    }
   };
 
   const filteredRecords = records.filter((record) => {
@@ -39,6 +40,7 @@ export default function KYCVerification() {
           <p>Review and manage reporter identity verification requests.</p>
         </div>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="kyc-stats">
         <div className="kyc-stat-card"><span>Pending Requests</span><h2>{pending}</h2></div>

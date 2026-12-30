@@ -1,16 +1,68 @@
-# React + Vite
+# MSR News Admin
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Requirements
 
-Currently, two official plugins are available:
+- Node.js 22.13 or newer
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run locally
 
-## React Compiler
+1. In one terminal, start the authentication API:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+   ```sh
+   npm run dev:api
+   ```
 
-## Expanding the Oxlint configuration
+2. In another terminal, start the React app:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+   ```sh
+   npm run dev
+   ```
+
+Open the Vite URL shown in the second terminal. Vite proxies `/api` requests to the local API on port 3001.
+
+The API stores admins, sessions, admin records, settings, and audit events in `data/msr-admin.sqlite`. That file is ignored by Git. On a fresh local database, the first signup creates the Super Admin. Further signups require an `ADMIN_SIGNUP_KEY` configured in `.env`; copy `.env.example` as a starting point and choose a long, unique value.
+
+On startup, the API adds its tables without deleting existing accounts or data. It inserts sample records only into empty collections. Replace those sample records with real data before using the app operationally.
+
+Login sessions use HttpOnly, SameSite=Lax cookies. Passwords are salted and hashed with Node.js `scrypt`. Login is rate-limited. Email-based password reset and social login remain unconfigured because this project has no email delivery or OAuth provider.
+
+## Admin access and recovery
+
+- The application never displays or generates a shared admin password.
+- If you have an existing admin account, use its email and password on the login screen.
+- To recover an account when you have access to the project machine, stop the API and run `npm run admin:reset-password` in an interactive terminal. Enter the account email and choose a new password at the hidden prompts. This preserves application records and revokes that account's existing sessions.
+- To invite another admin, set a private `ADMIN_SIGNUP_KEY` in `.env`, restart the API, and sign up with that code. Never commit `.env` or share the key publicly.
+
+## Persisted admin data
+
+The admin API stores and protects Users, Reporters, KYC records, News Queue submissions, Editor Workspace articles, Breaking News alerts, Categories, Locations, Notifications, Settings, Audit Log events, and Analytics inputs in SQLite. Admin collection changes and settings updates are recorded in the audit log.
+
+Notifications are currently saved and tracked in the admin database; email, push, and SMS delivery are not configured. Breaking News and published stories are not yet sent to a separate public-facing news application. KYC document uploads/previews are also not configured; do not enter real identity documents into this prototype.
+
+For production, set `NODE_ENV=production`, configure `ADMIN_SIGNUP_KEY`, `APP_ORIGIN`, `DATABASE_PATH`, `HOST`, and `PORT`, and serve the frontend and API through the same HTTPS origin. Do not expose the API directly without a trusted reverse proxy and secure deployment configuration.
+
+## API endpoints
+
+- `POST /api/auth/signup`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `POST /api/auth/logout`
+- `GET /api/admin/records/:collection`
+- `POST /api/admin/records/:collection`
+- `PATCH /api/admin/records/:collection/:id`
+- `DELETE /api/admin/records/:collection/:id`
+- `GET /api/admin/settings`
+- `PUT /api/admin/settings`
+- `GET /api/admin/audit`
+- `GET /api/admin/analytics?period=7%20days`
+- `GET /api/health`
+
+All `/api/admin/*` routes require a valid admin session. Supported record collections are `users`, `reporters`, `kyc`, `submissions`, `articles`, `alerts`, `categories`, `locations`, and `notifications`.
+
+## Checks
+
+```sh
+npm run lint
+npm run test:api
+npm run build
+```

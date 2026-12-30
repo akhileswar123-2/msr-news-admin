@@ -1,17 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import { getAuditEvents } from "./adminApi.js";
 import "./AuditLog.css";
 
-const auditEvents = [
-  { id: 1, action: "Published news article", actor: "Administrator", module: "Editor Workspace", result: "Success", time: "Today, 10:34 AM" },
-  { id: 2, action: "Updated reporter profile", actor: "Administrator", module: "Reporter Management", result: "Success", time: "Today, 9:52 AM" },
-  { id: 3, action: "Reviewed KYC application", actor: "Administrator", module: "KYC Verification", result: "Success", time: "Today, 9:15 AM" },
-  { id: 4, action: "Created breaking news alert", actor: "Administrator", module: "Breaking News", result: "Success", time: "Yesterday, 4:48 PM" },
-  { id: 5, action: "Changed category status", actor: "Administrator", module: "Categories", result: "Success", time: "Yesterday, 2:20 PM" },
-];
-
 function AuditLog() {
+  const [auditEvents, setAuditEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [moduleFilter, setModuleFilter] = useState("All Modules");
+
+  useEffect(() => {
+    let active = true;
+    getAuditEvents()
+      .then((events) => {
+        if (active) setAuditEvents(events);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredEvents = auditEvents.filter((event) => {
     const term = search.trim().toLowerCase();
@@ -21,7 +35,9 @@ function AuditLog() {
       event.module.toLowerCase().includes(term);
     return matchesSearch && (moduleFilter === "All Modules" || event.module === moduleFilter);
   });
-  const todayCount = auditEvents.filter((event) => event.time.startsWith("Today")).length;
+  const todayCount = auditEvents.filter((event) =>
+    new Date(event.createdAt).toDateString() === new Date().toDateString()
+  ).length;
   const successCount = auditEvents.filter((event) => event.result === "Success").length;
 
   return (
@@ -33,6 +49,7 @@ function AuditLog() {
           <p>Review administrative activity across the platform.</p>
         </div>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="audit-log-stats">
         <article><p>Total Events</p><h2>{auditEvents.length}</h2></article>
@@ -55,6 +72,11 @@ function AuditLog() {
               <option>KYC Verification</option>
               <option>Breaking News</option>
               <option>Categories</option>
+              <option>User Management</option>
+              <option>News Queue</option>
+              <option>Location Management</option>
+              <option>Notifications</option>
+              <option>Settings</option>
             </select>
             <button type="button" onClick={() => { setSearch(""); setModuleFilter("All Modules"); }}>Reset</button>
           </div>

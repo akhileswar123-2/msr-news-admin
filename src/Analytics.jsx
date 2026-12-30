@@ -1,36 +1,38 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import { getAnalytics } from "./adminApi.js";
 import "./Analytics.css";
-
-const activityData = {
-  "7 days": {
-    labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    submissions: [12, 18, 14, 23, 19, 28, 22],
-    readers: [34, 41, 38, 55, 49, 64, 59],
-  },
-  "30 days": {
-    labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
-    submissions: [62, 78, 71, 94],
-    readers: [190, 224, 216, 278],
-  },
-  "12 months": {
-    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    submissions: [56, 61, 67, 63, 74, 81, 77, 89, 84, 96, 102, 110],
-    readers: [175, 188, 201, 196, 220, 236, 229, 248, 241, 267, 281, 302],
-  },
-};
-
-const metrics = [
-  { label: "Total Users", value: "2,450", change: "+12.5%", note: "vs previous period", color: "blue" },
-  { label: "Registered Reporters", value: "128", change: "+8.2%", note: "vs previous period", color: "green" },
-  { label: "Published Stories", value: "1,284", change: "+6.4%", note: "vs previous period", color: "purple" },
-  { label: "Pending Review", value: "24", change: "Needs attention", note: "articles awaiting review", color: "orange" },
-];
 
 function Analytics() {
   const [period, setPeriod] = useState("7 days");
-  const currentData = activityData[period];
-  const maxSubmissions = Math.max(...currentData.submissions);
-  const maxReaders = Math.max(...currentData.readers);
+  const [result, setResult] = useState({ period: "", report: null, error: "" });
+
+  useEffect(() => {
+    let active = true;
+    getAnalytics(period)
+      .then((result) => {
+        if (active) setResult({ period, report: result, error: "" });
+      })
+      .catch((requestError) => {
+        if (active) setResult({ period, report: null, error: requestError.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [period]);
+
+  const loading = result.period !== period;
+  const error = loading ? "" : result.error;
+  const report = loading ? null : result.report;
+  const currentData = report?.activity ?? { labels: [], submissions: [], readers: [] };
+  const maxSubmissions = Math.max(0, ...currentData.submissions);
+  const maxReaders = Math.max(0, ...currentData.readers);
+  const metrics = [
+    { label: "Total Users", value: report?.metrics.users ?? 0, note: "saved user records", color: "blue" },
+    { label: "Registered Reporters", value: report?.metrics.reporters ?? 0, note: "saved reporter records", color: "green" },
+    { label: "Published Stories", value: report?.metrics.published ?? 0, note: "published submissions and articles", color: "purple" },
+    { label: "Pending Review", value: report?.metrics.pending ?? 0, note: "submissions awaiting editorial action", color: "orange" },
+  ];
 
   return (
     <div className="analytics-page">
@@ -47,13 +49,14 @@ function Analytics() {
           </select>
         </label>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="analytics-metrics">
         {metrics.map((metric) => (
           <article className={`analytics-metric ${metric.color}`} key={metric.label}>
             <p>{metric.label}</p>
             <div className="analytics-metric-value">
-              <h2>{metric.value}</h2><span>{metric.change}</span>
+              <h2>{metric.value.toLocaleString()}</h2>
             </div>
             <small>{metric.note}</small>
           </article>
@@ -71,7 +74,7 @@ function Analytics() {
             {currentData.labels.map((label, index) => (
               <div className="analytics-bar-group" key={label}>
                 <div className="analytics-bar-track">
-                  <div className="analytics-bar" style={{ height: `${Math.max(5, currentData.submissions[index] / maxSubmissions * 100)}%` }} title={`${currentData.submissions[index]} submissions`} />
+                  <div className="analytics-bar" style={{ height: `${Math.max(5, maxSubmissions ? currentData.submissions[index] / maxSubmissions * 100 : 0)}%` }} title={`${currentData.submissions[index]} submissions`} />
                 </div>
                 <span>{label}</span>
               </div>
@@ -91,7 +94,7 @@ function Analytics() {
             {currentData.labels.map((label, index) => (
               <div className="analytics-bar-group" key={label}>
                 <div className="analytics-bar-track">
-                  <div className="analytics-bar readers" style={{ height: `${Math.max(5, currentData.readers[index] / maxReaders * 100)}%` }} title={`${currentData.readers[index]} new readers`} />
+                  <div className="analytics-bar readers" style={{ height: `${Math.max(5, maxReaders ? currentData.readers[index] / maxReaders * 100 : 0)}%` }} title={`${currentData.readers[index]} new readers`} />
                 </div>
                 <span>{label}</span>
               </div>
@@ -100,7 +103,7 @@ function Analytics() {
         </div>
       </section>
 
-      <p className="analytics-data-note">Figures shown are local preview values. Connect your platform analytics source to display live data.</p>
+      <p className="analytics-data-note">Counts reflect records currently saved in the local database.</p>
     </div>
   );
 }

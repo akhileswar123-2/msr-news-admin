@@ -5,11 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node server/index.js",
+    "admin:reset-password": "node server/resetAdminPassword.js",
+    "test:api": "node --test server/auth.test.js",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
+  "engines": {
+    "node": ">=22.13"
+  },
   "dependencies": {
+    "express": "^5.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

@@ -1,19 +1,12 @@
 import { useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import useAdminCollection from "./useAdminCollection.js";
 import "./CategoryManagement.css";
-
-const initialCategories = [
-  { id: 1, name: "Local News", description: "News and updates from local communities", status: "Active" },
-  { id: 2, name: "Politics", description: "Government, elections, and public policy", status: "Active" },
-  { id: 3, name: "Education", description: "Schools, colleges, and education policy", status: "Active" },
-  { id: 4, name: "Sports", description: "Local, national, and international sports", status: "Active" },
-  { id: 5, name: "Crime", description: "Public safety and police reports", status: "Active" },
-  { id: 6, name: "Entertainment", description: "Film, television, culture, and events", status: "Inactive" },
-];
 
 const emptyCategory = { name: "", description: "", status: "Active" };
 
 function CategoryManagement() {
-  const [categories, setCategories] = useState(initialCategories);
+  const { items: categories, loading, error, create, update, remove } = useAdminCollection("categories");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -47,7 +40,7 @@ function CategoryManagement() {
     setShowForm(true);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const name = formData.name.trim();
     const description = formData.description.trim();
@@ -65,14 +58,15 @@ function CategoryManagement() {
     }
 
     const updatedCategory = { ...formData, name, description };
-    if (editingId === null) {
-      setCategories((current) => [{ id: Date.now(), ...updatedCategory }, ...current]);
-    } else {
-      setCategories((current) =>
-        current.map((category) =>
-          category.id === editingId ? { ...category, ...updatedCategory } : category
-        )
-      );
+    try {
+      if (editingId === null) {
+        await create(updatedCategory);
+      } else {
+        await update(editingId, updatedCategory);
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
 
     setShowForm(false);
@@ -80,19 +74,21 @@ function CategoryManagement() {
     setFormMessage("");
   };
 
-  const toggleStatus = (id) => {
-    setCategories((current) =>
-      current.map((category) =>
-        category.id === id
-          ? { ...category, status: category.status === "Active" ? "Inactive" : "Active" }
-          : category
-      )
-    );
+  const toggleStatus = async (category) => {
+    try {
+      await update(category.id, { status: category.status === "Active" ? "Inactive" : "Active" });
+    } catch {
+      // The collection error is rendered above the records.
+    }
   };
 
-  const deleteCategory = (id) => {
+  const deleteCategory = async (id) => {
     if (window.confirm("Are you sure you want to delete this category?")) {
-      setCategories((current) => current.filter((category) => category.id !== id));
+      try {
+        await remove(id);
+      } catch {
+        // The collection error is rendered above the records.
+      }
     }
   };
 
@@ -108,6 +104,7 @@ function CategoryManagement() {
           <span aria-hidden="true">＋</span> Add Category
         </button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="category-stats">
         <article className="category-stat-card">
@@ -157,7 +154,7 @@ function CategoryManagement() {
                         className={category.status === "Active" ? "deactivate" : "activate"}
                         aria-label={`${category.status === "Active" ? "Deactivate" : "Activate"} ${category.name}`}
                         title={category.status === "Active" ? "Deactivate category" : "Activate category"}
-                        onClick={() => toggleStatus(category.id)}
+                        onClick={() => toggleStatus(category)}
                       >
                         {category.status === "Active" ? "Ⅱ" : "▶"}
                       </button>

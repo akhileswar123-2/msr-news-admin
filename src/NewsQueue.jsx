@@ -19,22 +19,21 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
   const [reason, setReason] = useState("");
   const [notice, setNotice] = useState("");
 
-  const updateSubmission = (submission, updates, historyEntry) => {
+  const updateSubmission = (submission, updates, historyEntry) =>
     onUpdateSubmission(submission.id, {
       ...updates,
       history: historyEntry
         ? [...submission.history, historyEntry]
         : submission.history,
     });
-  };
 
-  const moveToStatus = (submission, status) => {
-    updateSubmission(
-      submission,
-      { status },
-      `${status} by Admin Editor (demo)`
-    );
-    setNotice(`${submission.title} moved to ${status}.`);
+  const moveToStatus = async (submission, status) => {
+    try {
+      await updateSubmission(submission, { status }, `${status} by Admin Editor`);
+      setNotice(`${submission.title} moved to ${status}.`);
+    } catch (error) {
+      setNotice(error.message);
+    }
   };
 
   const filteredSubmissions = submissions.filter((submission) => {
@@ -68,17 +67,22 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
     setReason("");
   };
 
-  const submitReason = (event) => {
+  const submitReason = async (event) => {
     event.preventDefault();
     const trimmedReason = reason.trim();
     if (!trimmedReason || !reasonRequest) return;
 
-    updateSubmission(
-      reasonRequest.submission,
-      { status: reasonRequest.status, reason: trimmedReason },
-      `${reasonRequest.status} by Admin Editor (demo): ${trimmedReason}`
-    );
-    setNotice(`${reasonRequest.submission.title} moved to ${reasonRequest.status}.`);
+    try {
+      await updateSubmission(
+        reasonRequest.submission,
+        { status: reasonRequest.status, reason: trimmedReason },
+        `${reasonRequest.status} by Admin Editor: ${trimmedReason}`
+      );
+      setNotice(`${reasonRequest.submission.title} moved to ${reasonRequest.status}.`);
+    } catch (error) {
+      setNotice(error.message);
+      return;
+    }
     setReasonRequest(null);
     setReason("");
   };
@@ -99,9 +103,13 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
             <button
               type="button"
               className="queue-action secondary"
-              onClick={() => {
-                updateSubmission(submission, { seniorApproved: true }, "Senior review completed (demo)");
-                setNotice("Senior review recorded for this demo submission.");
+              onClick={async () => {
+                try {
+                  await updateSubmission(submission, { seniorApproved: true }, "Senior review completed");
+                  setNotice("Senior review recorded.");
+                } catch (error) {
+                  setNotice(error.message);
+                }
               }}
             >
               Mark senior review complete
@@ -151,7 +159,7 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
         <div>
           <div className="news-queue-breadcrumb">Administration / News Queue</div>
           <h1>Editorial Review Queue</h1>
-          <p>Process submissions through the Phase 1 editorial workflow.</p>
+          <p>Process submissions in the admin workflow. Public-site publishing is not configured.</p>
         </div>
       </div>
 
@@ -168,7 +176,7 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
         <div className="submissions-toolbar">
           <div className="submissions-heading">
             <h2>Reporter Submissions</h2>
-            <p>Demo submissions show all six editorial statuses.</p>
+            <p>Review saved submissions and update their editorial status.</p>
           </div>
           <div className="submissions-controls">
             <label className="submission-search">
@@ -234,8 +242,9 @@ function NewsQueue({ submissions, onUpdateSubmission }) {
                         value={submission.assignedEditor}
                         onChange={(event) => {
                           const assignedEditor = event.target.value;
-                          updateSubmission(submission, { assignedEditor }, `Assigned to ${assignedEditor}`);
-                          setNotice(`${submission.title} assigned to ${assignedEditor}.`);
+                          updateSubmission(submission, { assignedEditor }, `Assigned to ${assignedEditor}`)
+                            .then(() => setNotice(`${submission.title} assigned to ${assignedEditor}.`))
+                            .catch((error) => setNotice(error.message));
                         }}
                       >
                         {editors.map((editor) => <option key={editor}>{editor}</option>)}

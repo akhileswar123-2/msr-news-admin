@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { initialUsers, isValidEmail, isValidPhone } from './adminData.js';
+import AdminDataStatus from './AdminDataStatus.jsx';
+import { isValidEmail, isValidPhone } from './adminData.js';
+import useAdminCollection from './useAdminCollection.js';
 import './UserManagement.css';
 
 // REUSABLE STATUS BADGE
@@ -13,7 +15,7 @@ function StatusBadge({ status }) {
 
 // USER MANAGEMENT
 export default function UserManagement() {
-  const [users, setUsers] = useState(initialUsers);
+  const { items: users, loading, error, create, update, remove } = useAdminCollection("users");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
@@ -25,7 +27,7 @@ export default function UserManagement() {
   const [formData, setFormData] = useState(emptyForm);
 
   const activeCount = users.filter((u) => u.status === "Active").length;
-  const pendingCount = users.filter((u) => u.status === "Pending" || u.status === "Draft").length;
+  const blockedCount = users.filter((user) => user.status === "Blocked").length;
 
   const filteredUsers = users.filter((user) => {
     const term = search.toLowerCase();
@@ -56,7 +58,7 @@ export default function UserManagement() {
     setShowForm(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (Object.values(formData).some((value) => !value.trim())) {
@@ -74,34 +76,37 @@ export default function UserManagement() {
       return;
     }
 
-    if (editingUser) {
-      setUsers((previous) =>
-        previous.map((user) =>
-          user.id === editingUser.id ? { ...user, ...formData } : user
-        )
-      );
-    } else {
-      setUsers((previous) => [
-        { id: Date.now(), ...formData, status: "Active" },
-        ...previous,
-      ]);
+    try {
+      if (editingUser) {
+        await update(editingUser.id, formData);
+      } else {
+        await create({ ...formData, status: "Active" });
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
 
     setShowForm(false);
     setFormData(emptyForm);
   };
 
-  const setUserStatus = (id, status) => {
-    setUsers((previous) =>
-      previous.map((user) =>
-        user.id === id ? { ...user, status } : user
-      )
-    );
+  const setUserStatus = async (id, status) => {
+    try {
+      await update(id, { status });
+    } catch {
+      // The collection error is rendered above the table.
+    }
   };
 
-  const deleteUser = (id) => {
+  const deleteUser = async (id) => {
     if (window.confirm("Are you sure you want to delete this user?")) {
-      setUsers((previous) => previous.filter((user) => user.id !== id));
+      try {
+        await remove(id);
+        setViewUser(null);
+      } catch {
+        // The collection error is rendered above the table.
+      }
     }
   };
 
@@ -117,6 +122,7 @@ export default function UserManagement() {
           <span aria-hidden="true">＋</span> Add New
         </button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="user-stats-grid">
         <article className="user-stat-card">
@@ -126,7 +132,7 @@ export default function UserManagement() {
           <p>Active / Approved</p><h2>{activeCount}</h2>
         </article>
         <article className="user-stat-card">
-          <p>Pending / Draft</p><h2>{pendingCount}</h2>
+          <p>Blocked</p><h2>{blockedCount}</h2>
         </article>
       </div>
 

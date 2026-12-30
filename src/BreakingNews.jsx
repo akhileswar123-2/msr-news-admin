@@ -1,15 +1,12 @@
 import { useState } from "react";
+import AdminDataStatus from "./AdminDataStatus.jsx";
+import useAdminCollection from "./useAdminCollection.js";
 import "./BreakingNews.css";
-
-const initialAlerts = [
-  { id: 1, headline: "Heavy rainfall warning issued for Hyderabad", location: "Hyderabad", status: "Active" },
-  { id: 2, headline: "Metro services extended for festival weekend", location: "Hyderabad", status: "Scheduled" },
-];
 
 const emptyAlert = { headline: "", location: "", status: "Scheduled" };
 
 function BreakingNews() {
-  const [alerts, setAlerts] = useState(initialAlerts);
+  const { items: alerts, loading, error, create, update, remove } = useAdminCollection("alerts");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -43,21 +40,22 @@ function BreakingNews() {
     setShowForm(true);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!formData.headline.trim() || !formData.location.trim()) {
       setFormMessage("Enter a headline and location.");
       return;
     }
 
-    if (editingId === null) {
-      setAlerts((current) => [{ id: Date.now(), ...formData }, ...current]);
-    } else {
-      setAlerts((current) =>
-        current.map((alert) =>
-          alert.id === editingId ? { ...alert, ...formData } : alert
-        )
-      );
+    try {
+      if (editingId === null) {
+        await create(formData);
+      } else {
+        await update(editingId, formData);
+      }
+    } catch (requestError) {
+      setFormMessage(requestError.message);
+      return;
     }
 
     setShowForm(false);
@@ -65,15 +63,21 @@ function BreakingNews() {
     setFormMessage("");
   };
 
-  const updateStatus = (id, status) => {
-    setAlerts((current) =>
-      current.map((alert) => alert.id === id ? { ...alert, status } : alert)
-    );
+  const updateStatus = async (id, status) => {
+    try {
+      await update(id, { status });
+    } catch {
+      // The collection error is rendered above the records.
+    }
   };
 
-  const deleteAlert = (id) => {
+  const deleteAlert = async (id) => {
     if (window.confirm("Are you sure you want to delete this breaking news alert?")) {
-      setAlerts((current) => current.filter((alert) => alert.id !== id));
+      try {
+        await remove(id);
+      } catch {
+        // The collection error is rendered above the records.
+      }
     }
   };
 
@@ -83,12 +87,13 @@ function BreakingNews() {
         <div>
           <div className="breaking-news-breadcrumb">Administration / Breaking News</div>
           <h1>Breaking News</h1>
-          <p>Publish urgent headlines and manage active alerts.</p>
+          <p>Manage urgent headline records. Public-site alert delivery is not configured.</p>
         </div>
         <button className="breaking-news-add" onClick={openNewAlertForm}>
           <span aria-hidden="true">＋</span> Add New
         </button>
       </div>
+      <AdminDataStatus loading={loading} error={error} />
 
       <div className="breaking-news-stats">
         <article className="breaking-news-stat">

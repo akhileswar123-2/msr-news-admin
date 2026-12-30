@@ -28,19 +28,6 @@ export const initialSubmissions = [
   { id: 8, title: "Community health camp draws local families", reporter: "S. Rani", category: "Health", location: "Guntur / Tenali", status: "Published", submittedAt: "Yesterday, 8:00 AM", assignedEditor: "Arjun", requiresSeniorApproval: false, seniorApproved: false, history: ["Submitted by S. Rani", "Approved by Editor", "Published by Editor"] },
 ];
 
-export const dashboardTopNews = [
-  { id: 1, title: "District sports meet opens this weekend", location: "Nellore / Kavali", views: 1840 },
-  { id: 2, title: "Road repairs announced for Vizianagaram", location: "Vizianagaram / Gajapathinagaram", views: 1260 },
-  { id: 3, title: "Community health camp draws local families", location: "Guntur / Tenali", views: 940 },
-];
-
-export const dashboardCoverage = [
-  { mandal: "Gajapathinagaram", district: "Vizianagaram", reporters: 3, status: "Covered" },
-  { mandal: "Tenali", district: "Guntur", reporters: 2, status: "Covered" },
-  { mandal: "Gudivada", district: "Krishna", reporters: 0, status: "Coverage gap" },
-  { mandal: "Adoni", district: "Kurnool", reporters: 1, status: "Covered" },
-];
-
 export const isValidEmail = (email) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
